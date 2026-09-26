@@ -1,16 +1,6 @@
-"""
-ResNet-18, adapted for 32x32 CIFAR-style images.
+"""ResNet-18 with a 3x3 stride-one stem and no initial maxpool for CIFAR.
 
-IMPORTANT: torchvision.models.resnet18 is built for 224x224 ImageNet images —
-its first layer (7x7 conv, stride 2) plus a maxpool immediately shrinks a
-32x32 image down to 8x8 before the residual blocks even start, throwing away
-most of the spatial detail. The standard fix (used in the original ResNet
-paper's CIFAR experiments, and in virtually every CIFAR benchmark repo) is a
-3x3 stride-1 first conv and no initial maxpool. That's what this file does.
-
-We also expose the penultimate-layer features (the vector right before the
-final linear classifier) since that's exactly what SDM's exemplar adaptor
-needs as input.
+Returns 100 logits and optionally 512 penultimate features per image.
 """
 
 import torch

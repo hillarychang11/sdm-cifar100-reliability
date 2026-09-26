@@ -1,90 +1,79 @@
-"""
-Runs a trained checkpoint over every dataset split and saves logits +
-penultimate features + true labels to disk as .npy files.
-
-Every reliability method (softmax, temperature scaling, feature distance,
-SDM) is computed from these same saved arrays -- this is what makes the
-comparison in your Slide 12 pipeline fair: every method sees the exact
-same model outputs.
-
-Usage:
-    python extract_features.py --checkpoint checkpoints/resnet18_seed0.pt
-"""
-
+"""Persist deterministic, complete features/logits with original sample IDs."""
 import argparse
-import os
+import hashlib
+import json
+from pathlib import Path
 import numpy as np
 import torch
-
-from data import get_cifar100_splits, get_svhn_loader, get_cifar100c_loader
+from data import cifar_datasets, make_loader, CIFAR100C, svhn_dataset, CORRUPTIONS
 from model import build_model
 
 
 @torch.no_grad()
-def extract(model, loader, device):
-    all_logits, all_features, all_labels = [], [], []
+def save_split(model, dataset, name, out, device, ids, batch_size=256, workers=2):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    arrays = {key: np.lib.format.open_memmap(out / f'{name}_{key}.npy', mode='w+', dtype=dtype, shape=shape)
+              for key, dtype, shape in [('logits', 'float32', (len(dataset), 100)),
+                                        ('features', 'float32', (len(dataset), 512)),
+                                        ('labels', 'int64', (len(dataset),))]}
     model.eval()
-    for images, labels in loader:
-        images = images.to(device)
-        logits, features = model(images, return_features=True)
-        all_logits.append(logits.cpu().numpy())
-        all_features.append(features.cpu().numpy())
-        all_labels.append(labels.numpy())
-    return (np.concatenate(all_logits),
-            np.concatenate(all_features),
-            np.concatenate(all_labels))
+    offset = 0
+    for x, y in make_loader(dataset, batch_size, workers):
+        logits, features = model(x.to(device), return_features=True)
+        end = offset + len(y)
+        arrays['logits'][offset:end] = logits.cpu().numpy()
+        arrays['features'][offset:end] = features.cpu().numpy()
+        arrays['labels'][offset:end] = y.numpy()
+        offset = end
+    assert offset == len(dataset) == len(ids)
+    for arr in arrays.values():
+        arr.flush()
+        assert np.isfinite(arr).all()
+    np.save(out / f'{name}_ids.npy', ids)
+    # SVHN digit IDs are not CIFAR classes; there is no CIFAR accuracy for SVHN.
+    accuracy = None if name == 'test_svhn' else float((arrays['logits'].argmax(1) == arrays['labels']).mean())
+    result = dict(n=offset, accuracy=accuracy, is_ood=name == 'test_svhn')
+    print(name, result, flush=True)
+    return result
 
 
-def save_split(name, logits, features, labels, out_dir="outputs"):
-    os.makedirs(out_dir, exist_ok=True)
-    np.save(os.path.join(out_dir, f"{name}_logits.npy"), logits)
-    np.save(os.path.join(out_dir, f"{name}_features.npy"), features)
-    np.save(os.path.join(out_dir, f"{name}_labels.npy"), labels)
-    print(f"Saved {name}: logits {logits.shape}, features {features.shape}, "
-          f"labels {labels.shape}")
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--checkpoint", type=str, required=True)
-    parser.add_argument("--out_dir", type=str, default="outputs")
-    # Space-separated corruption names to extract, e.g.:
-    #   --corruptions gaussian_noise motion_blur jpeg_compression
-    parser.add_argument("--corruptions", type=str, nargs="*", default=[])
-    args = parser.parse_args()
-
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = build_model(num_classes=100).to(device)
-    ckpt = torch.load(args.checkpoint, map_location=device)
-    model.load_state_dict(ckpt["model_state_dict"])
-    print(f"Loaded checkpoint from epoch {ckpt['epoch']}, "
-          f"cal acc {ckpt['cal_acc']:.4f}")
-
-    # --- CIFAR-100: train (for SDM's similarity lookup), calibration, test ---
-    train_loader, cal_loader, test_loader = get_cifar100_splits(batch_size=256)
-
-    logits, features, labels = extract(model, train_loader, device)
-    save_split("train", logits, features, labels, args.out_dir)
-
-    logits, features, labels = extract(model, cal_loader, device)
-    save_split("cal", logits, features, labels, args.out_dir)
-
-    logits, features, labels = extract(model, test_loader, device)
-    save_split("test_clean", logits, features, labels, args.out_dir)
-
-    # --- SVHN: out-of-distribution ---
-    svhn_loader = get_svhn_loader(batch_size=256)
-    logits, features, labels = extract(model, svhn_loader, device)
-    save_split("test_svhn", logits, features, labels, args.out_dir)
-
-    # --- CIFAR-100-C: each requested corruption x severity combination ---
-    for corruption in args.corruptions:
+def extract_all(checkpoint, root='data', corruptions=CORRUPTIONS, workers=2, batch_size=256):
+    checkpoint = Path(checkpoint)
+    out = checkpoint.parent / 'outputs'
+    out.mkdir(parents=True, exist_ok=True)
+    manifest_path = out / 'manifest.json'
+    manifest_path.unlink(missing_ok=True)  # completion marker is written only after every split succeeds
+    ck = torch.load(checkpoint, map_location='cpu', weights_only=False)
+    ds, indices = cifar_datasets(root, ck['config']['split_seed'])
+    saved = np.load(checkpoint.parent / 'split_indices.npz')
+    for key in indices:
+        assert np.array_equal(saved[key], indices[key]), 'Checkpoint split mismatch'
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    model = build_model().to(device)
+    model.load_state_dict(ck['model_state_dict'])
+    manifest = dict(config=ck['config'], checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+                    checkpoint_epoch=ck['epoch']+1, splits={})
+    def run(name, dataset, ids):
+        manifest['splits'][name] = save_split(model, dataset, name, out, device, ids, batch_size, workers)
+    for name, dataset in ds.items():
+        run(name, dataset, indices[name] if name in indices else np.arange(len(dataset)))
+    svhn = svhn_dataset(root)
+    run('test_svhn', svhn, np.arange(len(svhn)))
+    for corruption in corruptions:
         for severity in range(1, 6):
-            loader = get_cifar100c_loader(corruption, severity, batch_size=256)
-            logits, features, labels = extract(model, loader, device)
-            save_split(f"test_c_{corruption}_sev{severity}",
-                       logits, features, labels, args.out_dir)
+            dataset = CIFAR100C(root, corruption, severity)
+            assert np.array_equal(dataset.labels, ds['test_clean'].targets), 'Corruption labels must match clean test order'
+            run(f'test_c_{corruption}_sev{severity}', dataset, np.arange(len(dataset)))
+    manifest_path.write_text(json.dumps(manifest, indent=2))
+    return manifest
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('--checkpoint', required=True)
+    p.add_argument('--root', default='data')
+    p.add_argument('--corruptions', nargs='*', default=list(CORRUPTIONS))
+    p.add_argument('--workers', type=int, default=2)
+    p.add_argument('--batch_size', type=int, default=256)
+    extract_all(**vars(p.parse_args()))
