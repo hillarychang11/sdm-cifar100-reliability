@@ -272,6 +272,48 @@ display(
     })
 )
 ''')
+md('''## Corruption accuracy summary
+The table below reports mean classification accuracy and sample standard deviation across the configured training seeds for each corruption type and severity. Values are shown as percentages for easier comparison.''')
+
+code('''corruption_table = corruption_summary.copy()
+
+corruption_table['Corruption'] = (
+    corruption_table['corruption']
+    .str.replace('_', ' ', regex=False)
+    .str.title()
+)
+
+corruption_table['Severity'] = corruption_table['severity']
+
+corruption_table['Mean accuracy (%)'] = (
+    corruption_table['mean'] * 100
+)
+
+corruption_table['SD (percentage points)'] = (
+    corruption_table['std'] * 100
+)
+
+corruption_table = corruption_table[
+    [
+        'Corruption',
+        'Severity',
+        'Mean accuracy (%)',
+        'SD (percentage points)'
+    ]
+]
+
+corruption_table.to_csv(
+    RUN_ROOT / 'corruption_accuracy_summary.csv',
+    index=False
+)
+
+display(
+    corruption_table.style.format({
+        'Mean accuracy (%)': '{:.2f}',
+        'SD (percentage points)': '{:.2f}'
+    })
+)
+''')
 md('''## Handoff to Phase 2
 Use saved training features as the exemplar/reference store, calibration outputs for temperature/SDM fitting, and test outputs only for final comparison. Choose acceptance rules without looking at test outcomes. Future work includes faithful SDM implementation, risk–coverage/AURC, OOD AUROC/FPR95, and statistical uncertainty. Empirically observing 95% accuracy does not itself guarantee 95% accuracy under arbitrary shift.
 
