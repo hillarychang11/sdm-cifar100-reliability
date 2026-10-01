@@ -195,6 +195,83 @@ summary.to_csv(RUN_ROOT / 'accuracy_summary.csv')
 display(summary.style.format('{:.4f}'))
 print('All expected artifacts verified. Output root:', RUN_ROOT)
 print('SMOKE TEST ONLY — not final benchmark results.' if SMOKE_TEST else 'Phase 1 complete for configured seeds.')''')
+
+md('''## Accuracy under increasing corruption severity
+The plot below summarizes classification accuracy across corruption severity levels 1–5. Each point is the mean across the configured training seeds, and error bars show the sample standard deviation across seeds. The clean-test mean accuracy is shown as a horizontal reference.''')
+
+code('''corruption_rows = report[report['split'].str.startswith('test_c_')].copy()
+
+corruption_rows['severity'] = (
+    corruption_rows['split']
+    .str.extract(r'_sev(\\d+)$')[0]
+    .astype(int)
+)
+
+corruption_rows['corruption'] = (
+    corruption_rows['split']
+    .str.replace('test_c_', '', regex=False)
+    .str.replace(r'_sev\\d+$', '', regex=True)
+)
+
+corruption_summary = (
+    corruption_rows
+    .groupby(['corruption', 'severity'])['accuracy']
+    .agg(['mean', 'std'])
+    .reset_index()
+)
+
+clean_mean = report.loc[
+    report['split'] == 'test_clean',
+    'accuracy'
+].mean()
+
+fig, ax = plt.subplots(figsize=(8, 5))
+
+for corruption in CORRUPTIONS:
+    subset = corruption_summary[
+        corruption_summary['corruption'] == corruption
+    ]
+
+    ax.errorbar(
+        subset['severity'],
+        subset['mean'],
+        yerr=subset['std'],
+        marker='o',
+        capsize=4,
+        label=corruption.replace('_', ' ')
+    )
+
+ax.axhline(
+    clean_mean,
+    linestyle='--',
+    label=f'clean test mean ({clean_mean:.3f})'
+)
+
+ax.set(
+    xlabel='Corruption severity',
+    ylabel='Classification accuracy',
+    title='CIFAR-100 accuracy vs. corruption severity'
+)
+
+ax.set_xticks(range(1, 6))
+ax.set_ylim(0, 1)
+ax.legend()
+ax.grid(alpha=0.3)
+
+plt.tight_layout()
+plt.savefig(
+    FIGURES / 'accuracy_vs_corruption_severity.png',
+    dpi=160
+)
+plt.show()
+
+display(
+    corruption_summary.style.format({
+        'mean': '{:.4f}',
+        'std': '{:.4f}'
+    })
+)
+''')
 md('''## Handoff to Phase 2
 Use saved training features as the exemplar/reference store, calibration outputs for temperature/SDM fitting, and test outputs only for final comparison. Choose acceptance rules without looking at test outcomes. Future work includes faithful SDM implementation, risk–coverage/AURC, OOD AUROC/FPR95, and statistical uncertainty. Empirically observing 95% accuracy does not itself guarantee 95% accuracy under arbitrary shift.
 
