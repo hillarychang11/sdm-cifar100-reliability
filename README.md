@@ -28,9 +28,9 @@ It covers dataset downloads, EDA and exported figures, ResNet-18 training for se
 
 The modules remain useful for CLI execution and testing; they are not unused duplicates. The notebook bundles them so it can run before repository changes are published. Regenerate it with `python scripts/build_notebook.py` after editing source.
 
-## Cleanup review
+## Historical Phase 1 cleanup review
 
-Removed `baselines.py`, `sdm.py`, `train_sdm_adaptor.py`, `evaluate.py`, and `run_evaluation.py` from this Phase 1 deliverable. They implement future Phase 2 functionality and are not dependencies of the foundation workflow. Their previous versions remain in Git history. This removal does not mean reliability evaluation is unnecessary for the overall project.
+During the Phase 1 cleanup, removed `baselines.py`, `sdm.py`, `train_sdm_adaptor.py`, `evaluate.py`, and `run_evaluation.py` from this Phase 1 deliverable. They implement future Phase 2 functionality and are not dependencies of the foundation workflow. Their previous versions remain in Git history. This removal does not mean reliability evaluation is unnecessary for the overall project.
 
 The old Phase 2 implementation also needs correction before reuse: training references were used to build purported calibration CDFs, nearest-neighbor queries included their own training exemplars, AUROC did not average tied ranks, and empirical calibration accuracy was described as a guarantee. These findings are from code inspection, not a verified reproduction of the SDM paper. The old distance baseline was k-nearest-neighbor distance, not centroid distance or logit energy.
 
@@ -57,6 +57,10 @@ The [official CIFAR-100-C archive](https://zenodo.org/records/3555552) is about 
 ## Verification performed
 
 Five synthetic tests pass: balanced/disjoint splits, corruption severity indexing and label layouts, model output shapes, complete deterministic extraction with OOD semantics, and exact CPU checkpoint-resume equivalence to an uninterrupted run. Notebook schema, code-cell syntax, bundled-source parity, and Git whitespace checks also pass. Full dataset downloads, Drive integration, and the two 100-epoch GPU experiments have not been executed locally; run the notebook in Colab for those checks and results.
+
+## Team updates — October 4, 2026
+
+See the [team integration review](docs/team_review_2026-10-04.md) for the pulled notebook results, methodological issues, and proposed next tasks. Teammates have since added a new `baselines.py`, `temperature_scaling.py`, and `metrics.py`, and Ethan’s notebook includes SDM class-subset experiments. The historical cleanup section does not describe the current availability of those new baseline modules.
 
 ## Initial Phase 1 results
 

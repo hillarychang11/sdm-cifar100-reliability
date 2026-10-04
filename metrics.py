@@ -17,4 +17,8 @@ def risk_coverage_curve(scores, correct):
 
 def aurc(scores, correct):
     coverage, risk = risk_coverage_curve(scores, correct)
-    return np.trapz(risk, coverage)
+    # Preserve the existing trapezoidal definition across NumPy versions.
+    integrate = getattr(np, "trapezoid", None)
+    if integrate is None:  # NumPy < 2.0
+        integrate = np.trapz
+    return integrate(risk, coverage)
