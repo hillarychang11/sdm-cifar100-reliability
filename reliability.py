@@ -16,6 +16,83 @@ def checked(scores, correct):
         raise ValueError('Scores must be finite and correctness binary')
     return scores, correct.astype(bool)
 
+def calibration_bins(confidence, correct, n_bins=15):
+    """Bin probability confidences for calibration diagnostics."""
+    confidence = np.asarray(confidence, dtype=float)
+    correct = np.asarray(correct)
+
+    if (
+        confidence.ndim != 1
+        or correct.shape != confidence.shape
+        or not len(confidence)
+    ):
+        raise ValueError(
+            'Expected nonempty aligned 1D confidence and correctness'
+        )
+
+    if not np.isfinite(confidence).all():
+        raise ValueError('Confidence must be finite')
+
+    if np.any(confidence < 0) or np.any(confidence > 1):
+        raise ValueError('Confidence must be between 0 and 1')
+
+    if not np.isin(correct, [0, 1]).all():
+        raise ValueError('Correctness must be binary')
+
+    if n_bins < 1:
+        raise ValueError('n_bins must be positive')
+
+    correct = correct.astype(bool)
+
+    # confidence == 1.0 belongs in the final bin.
+    bin_ids = np.minimum(
+        (confidence * n_bins).astype(int),
+        n_bins - 1
+    )
+
+    rows = []
+
+    for bin_id in range(n_bins):
+        mask = bin_ids == bin_id
+        count = int(mask.sum())
+
+        lower = bin_id / n_bins
+        upper = (bin_id + 1) / n_bins
+
+        if count:
+            mean_confidence = float(confidence[mask].mean())
+            accuracy = float(correct[mask].mean())
+        else:
+            mean_confidence = float('nan')
+            accuracy = float('nan')
+
+        rows.append({
+            'bin': bin_id,
+            'lower': lower,
+            'upper': upper,
+            'count': count,
+            'mean_confidence': mean_confidence,
+            'accuracy': accuracy,
+        })
+
+    return rows
+
+
+def expected_calibration_error(confidence, correct, n_bins=15):
+    """Expected calibration error using equal-width confidence bins."""
+    rows = calibration_bins(confidence, correct, n_bins)
+
+    total = sum(row['count'] for row in rows)
+
+    ece = 0.0
+
+    for row in rows:
+        if row['count']:
+            weight = row['count'] / total
+            gap = abs(row['accuracy'] - row['mean_confidence'])
+            ece += weight * gap
+
+    return float(ece)
 
 def risk_curve(scores, correct):
     scores, correct = checked(scores, correct)

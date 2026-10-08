@@ -1,7 +1,16 @@
 import unittest
 import numpy as np
-from reliability import (choose_threshold, accepted_mask, classification_report,
-                         risk_curve, ood_metrics, centroid_fit, centroid_score)
+from reliability import (
+    choose_threshold,
+    accepted_mask,
+    classification_report,
+    risk_curve,
+    ood_metrics,
+    centroid_fit,
+    centroid_score,
+    calibration_bins,
+    expected_calibration_error,
+)
 
 
 class ReliabilityTests(unittest.TestCase):
@@ -58,6 +67,53 @@ class ReliabilityTests(unittest.TestCase):
     def test_invalid_inputs_raise(self):
         with self.assertRaises(ValueError):choose_threshold([],[],.9)
         with self.assertRaises(ValueError):ood_metrics([np.nan],[1])
+
+    def test_perfect_calibration_has_zero_ece(self):
+        confidence = np.array([1.0, 1.0, 1.0])
+        correct = np.array([1, 1, 1])
+
+        self.assertAlmostEqual(
+            expected_calibration_error(confidence, correct),
+            0.0
+        )
+
+
+    def test_ece_detects_overconfidence(self):
+        confidence = np.array([0.9, 0.9])
+        correct = np.array([1, 0])
+
+        # Both examples are in the same bin:
+        # confidence = 0.9, observed accuracy = 0.5
+        self.assertAlmostEqual(
+            expected_calibration_error(
+                confidence,
+                correct,
+                n_bins=10
+            ),
+            0.4
+        )
+
+
+    def test_calibration_bins_include_confidence_one(self):
+        rows = calibration_bins(
+            np.array([1.0]),
+            np.array([1]),
+            n_bins=10
+        )
+
+        self.assertEqual(rows[-1]['count'], 1)
+        self.assertEqual(rows[-1]['mean_confidence'], 1.0)
+        self.assertEqual(rows[-1]['accuracy'], 1.0)
+
+
+    def test_invalid_calibration_confidence_raises(self):
+        with self.assertRaises(ValueError):
+            expected_calibration_error(
+                np.array([1.2]),
+                np.array([1])
+            )
+
+    
 
 
 if __name__=='__main__':unittest.main()

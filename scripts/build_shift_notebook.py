@@ -148,6 +148,122 @@ ax.axhline(.95,color='black',linestyle='--',label='95% test accuracy reference')
 ax.set(xlabel='Coverage',ylabel='Accepted accuracy',title='Clean test: fixed calibration policies',xlim=(0,1),ylim=(0,1))
 ax.legend(fontsize=8,bbox_to_anchor=(1.02,1));fig.tight_layout()
 fig.savefig(figures/'clean_accuracy_coverage.png',dpi=160);plt.show()''')
+md('''## 8. Clean confidence calibration
+
+Expected Calibration Error (ECE) measures whether probability confidence agrees with observed accuracy. For example, predictions made with roughly 80% confidence should be correct roughly 80% of the time.
+
+ECE is reported for MSP and temperature-scaled MSP because these are probability confidence scores. Negative entropy and centroid distance are ranking scores rather than probabilities. Lower ECE is better.
+
+Temperature scaling was fitted using only its designated calibration subset. The clean test set is used only for evaluation.''')
+
+code('''from reliability import calibration_bins, expected_calibration_error
+from shift_evaluation import METHODS
+
+method_index = {name:i for i,name in enumerate(METHODS)}
+
+calibration_rows = []
+bin_rows = []
+
+for seed in SEEDS:
+    cache = np.load(
+        REPORT_ROOT/f'seed{seed}'/'score_cache'/'test_clean.npz'
+    )
+
+    correct = cache['predictions'] == cache['labels']
+
+    for method in ['msp', 'temperature']:
+        confidence = cache['scores'][:, method_index[method]]
+
+        ece = expected_calibration_error(
+            confidence,
+            correct,
+            n_bins=15
+        )
+
+        calibration_rows.append({
+            'seed': seed,
+            'method': method,
+            'ece': ece,
+        })
+
+        for row in calibration_bins(
+            confidence,
+            correct,
+            n_bins=15
+        ):
+            bin_rows.append({
+                'seed': seed,
+                'method': method,
+                **row,
+            })
+
+calibration_results = pd.DataFrame(calibration_rows)
+calibration_bins_df = pd.DataFrame(bin_rows)
+
+display(calibration_results.round(4))
+
+calibration_summary = (
+    calibration_results
+    .groupby('method')['ece']
+    .agg(['mean', 'std'])
+)
+
+display(calibration_summary.round(4))
+
+calibration_results.to_csv(
+    REPORT_ROOT/'clean_calibration_ece.csv',
+    index=False
+)
+
+calibration_bins_df.to_csv(
+    REPORT_ROOT/'clean_calibration_bins.csv',
+    index=False
+)
+
+fig, axes = plt.subplots(1, 2, figsize=(11, 5))
+
+for ax, method in zip(axes, ['msp', 'temperature']):
+    subset = calibration_bins_df[
+        calibration_bins_df.method == method
+    ]
+
+    for seed, group in subset.groupby('seed'):
+        group = group[group['count'] > 0]
+
+        ax.plot(
+            group.mean_confidence,
+            group.accuracy,
+            marker='o',
+            label=f'seed {seed}'
+        )
+
+    ax.plot(
+        [0, 1],
+        [0, 1],
+        linestyle='--',
+        label='perfect calibration'
+    )
+
+    ax.set(
+        xlabel='Mean confidence',
+        ylabel='Observed accuracy',
+        title=method,
+        xlim=(0, 1),
+        ylim=(0, 1)
+    )
+
+    ax.legend()
+
+fig.suptitle('Clean CIFAR-100 reliability diagrams')
+fig.tight_layout()
+
+fig.savefig(
+    figures/'clean_reliability_diagrams.png',
+    dpi=160
+)
+
+plt.show()
+''')
 md('''## 8. Risk–coverage and matched-coverage comparisons
 These curves rank test scores; they are descriptive ranking diagnostics, not test-tuned deployment thresholds. Exact ties use the expected risk under random ordering within each tied group. `aurc_discrete` is the mean of all N prefix risks (lower is better), distinct from the older `metrics.py` trapezoidal convention. The matched-coverage table is computed before curve downsampling.''')
 code('''fig,ax=plt.subplots(figsize=(8,5))
