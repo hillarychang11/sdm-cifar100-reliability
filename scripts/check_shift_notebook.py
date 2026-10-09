@@ -51,5 +51,8 @@ with tempfile.TemporaryDirectory() as tmp:
             print('Executing report cell',i,flush=True)
             exec(compile(cell.source,f'cell-{i}','exec'),context)
     assert (report/'TEAM_SUMMARY.md').exists()
-    assert len(list((report/'figures').glob('*.png')))==5
+    figures = list((report/'figures').glob('*.png'))
+
+    assert len(figures) == 6
+    assert (report/'figures'/'clean_reliability_diagrams.png').exists()
     print('All reporting cells executed on synthetic two-seed inputs. No synthetic results published.')
