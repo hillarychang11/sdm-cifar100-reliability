@@ -5,9 +5,9 @@ Open [phase2_shift_colab.ipynb](../phase2_shift_colab.ipynb) in Colab. This is a
 ## What to run
 
 1. Select a Colab GPU, then run the setup/configuration cells and mount the same Google Drive account used for Phase 1.
-2. Leave `MODE = 'existing'` for the first run. Set `RUN_ROOT` to your existing `MyDrive/sdm_cifar100/phase1_full`. Run all cells. This uses the already extracted clean, three-corruption, and SVHN arrays, so there is no new dataset download or inference if all Phase 1 outputs are present.
+2. Leave `MODE = 'existing'` for the first run. The notebook looks for a unique two-seed Phase 1 layout under common Drive folders. If there is more than one, set `RUN_ROOT` to the folder containing `seed0/` and `seed1/`. Run all cells. This uses the already extracted clean, three-corruption, and SVHN arrays, so there is no new dataset download or inference if all Phase 1 outputs are present.
 3. Set `MODE = 'expanded'`, rerun the configuration, preparation, evaluation, and report cells (or run all). It reuses matching score caches and expands to 19 corruption types at five severities and Fashion-MNIST as a second OOD dataset.
-4. Review the CSV tables, figures, and `TEAM_SUMMARY.md` in `MyDrive/sdm_cifar100/phase2_baselines_v1` before sharing. No new results are included in the committed notebook.
+4. Review the CSV tables, figures, and `TEAM_SUMMARY.md` in `MyDrive/sdm_cifar100/phase2_baselines_v2` before sharing. No new results are included in the committed notebook.
 
 Downloads and inference show progress. The complete expanded suite processes approximately one million shifted/OOD images per seed; runtime depends on GPU, server speed, and Drive I/O and may span multiple sessions. Completed per-split caches persist in Drive. On interruption, rerun setup and the evaluation cell with unchanged settings. The current incomplete split is regenerated; completed score caches are reused. If Colab deletes the runtime, downloaded datasets may need downloading again. Switching package versions, calibration configuration, or source code requires a new report folder to avoid mixed provenance.
 
@@ -21,6 +21,7 @@ The corruption archive is approximately 2.9 GB, and extracted runtime data requi
 - ID metrics: overall/accepted accuracy, accepted correct/error counts, coverage, rejected correct/error counts, micro/macro recall, per-class precision and recall, confusion matrices with rejection columns, and descriptive Wilson intervals.
 - Ranked diagnostics: matched coverage at 10/25/50/75/90/100% and discrete AURC (mean prefix risk). Exact ties use expected random ordering; deployable threshold policies keep ties together. This AURC convention differs from the older trapezoidal `metrics.py` function.
 - OOD metrics: tie-correct AUROC with ID positive, OOD acceptance at the first ROC point reaching at least 95% ID TPR, and OOD rejection at frozen calibration policies. The test ROC threshold is descriptive, not a deployable calibration threshold.
+- Clean-set reliability diagrams and Expected Calibration Error (ECE) for MSP and temperature-scaled MSP. ECE depends on binning and is not a selective-accuracy guarantee.
 - Per-seed tables and mean/sample-standard-deviation summaries. Missing accepted accuracy at zero coverage is retained as undefined, with contributing counts; do not silently omit those failures in presentations.
 
 ## Dataset scope and limits
@@ -46,7 +47,7 @@ CLI example using only existing arrays:
 
 ```bash
 python shift_evaluation.py --run_root /path/to/phase1_full \
-  --report_root /path/to/phase2_baselines_v1 --seeds 0 1 \
+  --report_root /path/to/phase2_baselines_v2 --seeds 0 1 \
   --corruptions gaussian_noise motion_blur jpeg_compression
 ```
 

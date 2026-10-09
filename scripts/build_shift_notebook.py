@@ -33,7 +33,7 @@ drive.mount('/content/drive')
 MODE = 'existing'  # 'existing' first; then 'expanded'
 SEEDS = [0, 1]
 RUN_ROOT = Path('/content/drive/MyDrive/sdm_cifar100/phase1_full')
-REPORT_NAME = 'phase2_baselines_v1'
+REPORT_NAME = 'phase2_baselines_v2'
 REPORT_ROOT = RUN_ROOT.parent / REPORT_NAME
 DATA_ROOT = Path('/content/sdm_data')
 TARGETS = [0.90, 0.95]
@@ -76,6 +76,7 @@ if not has_phase1_layout(RUN_ROOT):
             print('Found Ethan legacy project at:', legacy)
             print('Its checkpoint/features use a different format; this evaluator will not silently treat them as your two-seed run.')
 print('Phase 1 inputs:', RUN_ROOT)
+REPORT_ROOT.mkdir(parents=True,exist_ok=True)
 print('Phase 2 outputs:', REPORT_ROOT)''')
 md('''## 2. Bundled reviewed source
 This creates executable scripts in the runtime and archives the exact source used with your report. Keep the original team notebooks unchanged. Rebuild this notebook with `python scripts/build_shift_notebook.py` after editing repository modules.''')
