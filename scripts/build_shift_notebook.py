@@ -47,6 +47,34 @@ if str(SOURCE) not in sys.path:
     sys.path.insert(0,str(SOURCE))
 assert MODE in ('existing','expanded')
 assert len(SEEDS) >= 2, 'Use both backbone seeds for the planned comparison.'
+drive_root = Path('/content/drive/MyDrive')
+def has_phase1_layout(candidate):
+    return all((candidate/f'seed{s}'/'best.pt').exists() and
+               (candidate/f'seed{s}'/'outputs'/'manifest.json').exists()
+               for s in SEEDS)
+
+# If the configured folder moved, accept a unique two-seed run at common
+# Drive depths. Never guess between experiments or silently use legacy files.
+if not has_phase1_layout(RUN_ROOT):
+    candidates = {p.parent.parent for pattern in ('*/seed0/best.pt', '*/*/seed0/best.pt')
+                  for p in drive_root.glob(pattern)}
+    matches = sorted((p for p in candidates if has_phase1_layout(p)), key=str)
+    if len(matches) == 1:
+        RUN_ROOT = matches[0]
+        REPORT_ROOT = RUN_ROOT.parent / REPORT_NAME
+        print('Found Phase 1 outputs at:', RUN_ROOT)
+    elif len(matches) > 1:
+        print('Multiple possible Phase 1 runs found; set RUN_ROOT explicitly:')
+        for path in matches:
+            print(' -', path)
+    else:
+        print('Could not find the required two-seed Phase 1 folder automatically.')
+        print('Expected each seed folder to contain best.pt and outputs/manifest.json.')
+        print('Top-level Drive folders:', sorted(p.name for p in drive_root.iterdir()) if drive_root.exists() else 'Drive not mounted')
+        legacy = drive_root/'SDM_Capstone'
+        if legacy.exists():
+            print('Found Ethan legacy project at:', legacy)
+            print('Its checkpoint/features use a different format; this evaluator will not silently treat them as your two-seed run.')
 print('Phase 1 inputs:', RUN_ROOT)
 print('Phase 2 outputs:', REPORT_ROOT)''')
 md('''## 2. Bundled reviewed source
@@ -72,7 +100,12 @@ code('''for seed in SEEDS:
     needed += [folder/'outputs'/f'{split}_{key}.npy' for split in ['train','cal','test_clean','test_svhn'] for key in ['features','logits','labels','ids']]
     missing = [str(p) for p in needed if not p.exists()]
     if missing:
-        raise FileNotFoundError('Missing Phase 1 files:\\n'+'\\n'.join(missing))
+        print(f'Seed {seed} is missing {len(missing)} required files. First missing paths:')
+        for path in missing[:8]:
+            print(' -', path)
+        raise FileNotFoundError(
+            'Phase 1 artifacts are not available at RUN_ROOT. Check that Colab mounted the same Google account used for Phase 1, then set RUN_ROOT to the folder containing seed0/ and seed1/. This check does not start training.'
+        )
     manifest = json.loads((folder/'outputs'/'manifest.json').read_text())
     print(f"Seed {seed}: best checkpoint epoch {manifest['checkpoint_epoch']}; {len(manifest['splits'])} recorded splits")
 print('Required Phase 1 files found. The evaluator also checks hashes, shapes, and IDs.')''')
