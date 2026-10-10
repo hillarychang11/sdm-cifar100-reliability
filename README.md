@@ -2,6 +2,8 @@
 
 **New this week:** [Phase 2 corruption/OOD notebook](phase2_shift_colab.ipynb) and [run guide](docs/phase2_run_guide.md). Start with `MODE = "existing"` to evaluate your saved Phase 1 outputs, then use `MODE = "expanded"` for all 19 corruptions and a second OOD dataset. No backbone retraining is required. New measured results must come from the Colab run.
 
+**Next experiment:** [Phase 3 hierarchy notebook](phase3_hierarchy_colab.ipynb) and [run guide](docs/phase3_run_guide.md) use CIFAR-100's official coarse classes to compare flat and coarse-to-fine linear heads on frozen Phase 1 features. It reports class-level false positives/false negatives and recall. It does not retrain ResNet or claim the hierarchy improves accuracy until the Colab run produces results.
+
 ## Phase 1 foundation
 
 Open **[phase1_colab.ipynb](phase1_colab.ipynb)** in Google Colab by uploading it, select a GPU runtime, and run the cells in order. The notebook is self-contained; it writes its bundled pipeline code into the runtime and saves experiment artifacts to Google Drive. No GitHub checkout is required.
