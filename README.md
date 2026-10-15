@@ -1,10 +1,10 @@
 # SDM CIFAR-100 reliability
 
-**New this week:** [Phase 2 corruption/OOD notebook](phase2_shift_colab.ipynb) and [run guide](docs/phase2_run_guide.md). Start with `MODE = "existing"` to evaluate your saved Phase 1 outputs, then use `MODE = "expanded"` for all 19 corruptions and a second OOD dataset. No backbone retraining is required. New measured results must come from the Colab run.
+**Reliability evaluation:** [ResNet Phase 2 notebook](phase2_shift_colab.ipynb) evaluates the scratch-trained ResNet checkpoints. [ConvNeXt reliability notebook](convnext_reliability_colab.ipynb) evaluates the completed ImageNet-22k ConvNeXt checkpoints without retraining, including feature extraction, calibration, selective prediction, CIFAR-100-C, and SVHN. See the [ConvNeXt run guide](docs/convnext_reliability_run_guide.md). These are baseline methods; they do not implement SDM.
 
 **Next experiment:** [Phase 3 hierarchy notebook](phase3_hierarchy_colab.ipynb) and [run guide](docs/phase3_run_guide.md) use CIFAR-100's official coarse classes to compare flat and coarse-to-fine linear heads on frozen Phase 1 features. It reports class-level false positives/false negatives and recall. It does not retrain ResNet or claim the hierarchy improves accuracy until the Colab run produces results.
 
-**Accuracy architecture experiment:** [ConvNeXt-Base fine-tuning notebook](convnext_base_cifar100_colab.ipynb) and [run guide](docs/convnext_accuracy_run_guide.md) test the team's ImageNet-22k-pretrained ConvNeXt hint with a lower backbone learning rate. It retains all 100 classes, uses the Phase 1 split policy, and reports classwise test errors. No ConvNeXt accuracy result is claimed until this notebook is run in Colab.
+**Accuracy architecture experiment:** [ConvNeXt-Base fine-tuning notebook](convnext_base_cifar100_colab.ipynb) and [run guide](docs/convnext_accuracy_run_guide.md) record the team's ImageNet-22k-pretrained ConvNeXt hint with a lower backbone learning rate. Across two seeds it reached 93.36% and 93.57% clean CIFAR-100 test accuracy (93.47% mean, 0.15 percentage-point sample standard deviation). This is an empirical accuracy comparison; it does not identify whether pretraining or architecture caused the gain.
 
 ## Phase 1 foundation
 
