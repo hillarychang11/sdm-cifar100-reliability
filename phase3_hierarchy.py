@@ -185,6 +185,73 @@ def classification_diagnostics(labels, predictions, class_names=None):
     return summary, pd.DataFrame(rows), matrix, pd.DataFrame(pairs)
 
 
+def superclass_diagnostics(labels, predictions, fine_to_coarse):
+    """Summarize fine-class errors at the CIFAR-100 superclass level."""
+    labels = np.asarray(labels, dtype=np.int64)
+    predictions = np.asarray(predictions, dtype=np.int64)
+    fine_to_coarse = np.asarray(fine_to_coarse, dtype=np.int64)
+
+    if labels.ndim != 1 or predictions.shape != labels.shape:
+        raise ValueError(
+            'labels and predictions must be equal-length 1D vectors.'
+        )
+
+    if fine_to_coarse.shape != (100,):
+        raise ValueError(
+            'fine_to_coarse must contain one superclass ID for each of 100 fine classes.'
+        )
+
+    if np.any(labels < 0) or np.any(labels >= 100):
+        raise ValueError('labels must be valid CIFAR-100 fine-class IDs.')
+
+    if np.any(predictions < 0) or np.any(predictions >= 100):
+        raise ValueError('predictions must be valid CIFAR-100 fine-class IDs.')
+
+    true_coarse = fine_to_coarse[labels]
+    predicted_coarse = fine_to_coarse[predictions]
+
+    fine_correct = labels == predictions
+    coarse_correct = true_coarse == predicted_coarse
+    fine_errors = ~fine_correct
+
+    error_count = int(fine_errors.sum())
+    within_superclass_errors = int(
+        (fine_errors & coarse_correct).sum()
+    )
+    cross_superclass_errors = int(
+        (fine_errors & ~coarse_correct).sum()
+    )
+
+    if error_count:
+        within_superclass_error_rate = (
+            within_superclass_errors / error_count
+        )
+        cross_superclass_error_rate = (
+            cross_superclass_errors / error_count
+        )
+    else:
+        within_superclass_error_rate = 0.0
+        cross_superclass_error_rate = 0.0
+
+    matrix = np.zeros((20, 20), dtype=np.int64)
+    np.add.at(matrix, (true_coarse, predicted_coarse), 1)
+
+    summary = {
+        'fine_accuracy': float(fine_correct.mean()),
+        'superclass_accuracy': float(coarse_correct.mean()),
+        'fine_errors': error_count,
+        'within_superclass_errors': within_superclass_errors,
+        'cross_superclass_errors': cross_superclass_errors,
+        'within_superclass_error_rate': float(
+            within_superclass_error_rate
+        ),
+        'cross_superclass_error_rate': float(
+            cross_superclass_error_rate
+        ),
+    }
+
+    return summary, matrix
+
 def run_phase3(run_root, output_root, *, data_root='data', seeds=(0, 1),
                epochs=100, batch_size=1024, device=None):
     """Fit flat and hierarchical heads for each Phase 1 seed and export reports."""
@@ -237,6 +304,13 @@ def run_phase3(run_root, output_root, *, data_root='data', seeds=(0, 1),
                                     epochs=epochs, batch_size=batch_size, device=device)
             pred = predict(model, x['test_clean'], hierarchical=is_hier, device=device)
             summary, per_class, confusion, pairs = classification_diagnostics(y['test_clean'], pred, names)
+            superclass_summary, superclass_confusion = superclass_diagnostics(
+                y['test_clean'],
+                pred,
+                mapping,
+            )
+
+            summary.update(superclass_summary)
             summary.update(seed=seed, method=method, best_epoch=fit['best_epoch'],
                            best_val_fine_accuracy=fit['best_val_fine_accuracy'])
             all_summaries.append(summary)
@@ -245,6 +319,10 @@ def run_phase3(run_root, output_root, *, data_root='data', seeds=(0, 1),
             per_class.to_csv(reports / f'{method}_per_class.csv', index=False)
             pairs.to_csv(reports / f'{method}_error_pairs.csv', index=False)
             np.save(reports / f'{method}_confusion.npy', confusion)
+            np.save(
+                reports / f'{method}_superclass_confusion.npy',
+                superclass_confusion,
+            )
             torch.save({'model_state_dict': model.cpu().state_dict(), 'fit': fit,
                         'seed': seed, 'method': method, 'groups': groups}, reports / f'{method}.pt')
             print(f"seed={seed} {method}: test accuracy={summary['accuracy']:.4f}, "
@@ -253,6 +331,13 @@ def run_phase3(run_root, output_root, *, data_root='data', seeds=(0, 1),
         logits = np.load(folder / 'test_clean_logits.npy', mmap_mode='r')
         base_pred = np.asarray(logits).argmax(axis=1)
         baseline, per_class, confusion, pairs = classification_diagnostics(y['test_clean'], base_pred, names)
+        superclass_summary, superclass_confusion = superclass_diagnostics(
+            y['test_clean'],
+            base_pred,
+            mapping,
+        )
+
+        baseline.update(superclass_summary)
         baseline.update(seed=seed, method='phase1_flat_resnet18', best_epoch=np.nan,
                         best_val_fine_accuracy=np.nan)
         all_summaries.append(baseline)
@@ -261,11 +346,39 @@ def run_phase3(run_root, output_root, *, data_root='data', seeds=(0, 1),
         per_class.to_csv(reports / 'phase1_flat_resnet18_per_class.csv', index=False)
         pairs.to_csv(reports / 'phase1_flat_resnet18_error_pairs.csv', index=False)
         np.save(reports / 'phase1_flat_resnet18_confusion.npy', confusion)
+        np.save(
+            reports / 'phase1_flat_resnet18_superclass_confusion.npy',
+            superclass_confusion,
+        )
     pd.DataFrame(all_summaries).to_csv(output_root / 'summary_by_seed.csv', index=False)
     pd.concat(all_classes, ignore_index=True).to_csv(output_root / 'per_class_all_seeds.csv', index=False)
     report = pd.DataFrame(all_summaries).groupby('method').agg(
-        accuracy_mean=('accuracy', 'mean'), accuracy_std=('accuracy', 'std'),
-        macro_recall_mean=('macro_recall', 'mean'), macro_recall_std=('macro_recall', 'std')).reset_index()
+        accuracy_mean=('accuracy', 'mean'),
+        accuracy_std=('accuracy', 'std'),
+        macro_recall_mean=('macro_recall', 'mean'),
+        macro_recall_std=('macro_recall', 'std'),
+
+        superclass_accuracy_mean=('superclass_accuracy', 'mean'),
+        superclass_accuracy_std=('superclass_accuracy', 'std'),
+
+        within_superclass_error_rate_mean=(
+            'within_superclass_error_rate',
+            'mean',
+        ),
+        within_superclass_error_rate_std=(
+            'within_superclass_error_rate',
+            'std',
+        ),
+
+        cross_superclass_error_rate_mean=(
+            'cross_superclass_error_rate',
+            'mean',
+        ),
+        cross_superclass_error_rate_std=(
+            'cross_superclass_error_rate',
+            'std',
+        ),
+    ).reset_index()
     report.to_csv(output_root / 'summary_mean_std.csv', index=False)
     (output_root / 'README.txt').write_text(
         'Phase 3 compares the saved Phase 1 flat classifier with flat-linear and official CIFAR-100 coarse-to-fine heads on frozen Phase 1 features. Training uses train features; epoch selection uses validation features; clean test is evaluated once. This is an empirical head comparison, not an accuracy or reliability guarantee.\n')
