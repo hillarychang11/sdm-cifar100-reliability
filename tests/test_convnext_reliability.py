@@ -2,6 +2,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -60,6 +61,24 @@ class ConvNeXtReliabilityTests(unittest.TestCase):
             loaded = cr.load_npz(path)
             np.testing.assert_array_equal(loaded['ids'], np.arange(4))
             self.assertFalse((Path(tmp) / 'split.npz.tmp').exists())
+
+    def test_stale_feature_cache_is_recomputed_after_protocol_change(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp) / 'train.npz'
+            metadata = cache.with_suffix('.json')
+            cr.save_npz_atomic(cache, logits=np.zeros((2, 100), np.float32),
+                               features=np.zeros((2, 3), np.float32),
+                               labels=np.array([0, 1]), ids=np.array([0, 1]))
+            metadata.write_text('{"fingerprint":"old-amp-cache"}')
+            fresh = dict(logits=np.ones((2, 100), np.float32),
+                         features=np.ones((2, 3), np.float32),
+                         labels=np.array([0, 1]), ids=np.array([0, 1]))
+            with patch.object(cr, 'extract_loader', return_value=fresh) as extract:
+                result = cr.cached_extract(None, None, None, cache, 'new-fp32-cache',
+                                            feature_dim=3, expected_n=2, use_amp=False)
+            extract.assert_called_once()
+            np.testing.assert_array_equal(result['features'], fresh['features'])
+            self.assertEqual(cr.json.loads(metadata.read_text())['fingerprint'], 'new-fp32-cache')
 
 
 if __name__ == '__main__':

@@ -19,7 +19,7 @@ from reliability import (accepted_mask, centroid_fit, centroid_score,
 
 METHODS = ('msp', 'negative_entropy', 'temperature', 'centroid_distance')
 TARGETS = (0.90, 0.95)
-EXTRACTION_VERSION = 1
+EXTRACTION_VERSION = 2
 
 
 def sha256(path):
@@ -148,7 +148,7 @@ def cached_extract(model, loader, device, cache_path, expected_fingerprint,
             validate_arrays(result, expected_n)
             print(f"Reusing {cache_path.stem} feature cache ({expected_n:,} samples)", flush=True)
             return result
-        raise ValueError(f'{cache_path} belongs to a different checkpoint/configuration')
+        print(f"Recomputing stale {cache_path.stem} feature cache", flush=True)
     result = extract_loader(model, loader, device, feature_dim, use_amp, cache_path.stem)
     validate_arrays(result, expected_n)
     save_npz_atomic(cache_path, **result)
@@ -317,12 +317,13 @@ def infer_scores(model, dataset, device, temperature, centroids, batch_size=16, 
                 predictions=raw['logits'].argmax(1), labels=raw['labels'], ids=raw['ids'])
 
 
-def dataset_fingerprint(dataset, split, checkpoint_hash, temperature, centroids):
+def dataset_fingerprint(dataset, split, checkpoint_hash, temperature, centroids, use_amp=True):
     """Identify the model and split inputs for reusable inference score caches."""
     digest = hashlib.sha256(np.ascontiguousarray(centroids).view(np.uint8)).hexdigest()
     source = {'type': type(dataset).__name__, 'n': len(dataset), 'split': split,
               'checkpoint': checkpoint_hash, 'temperature': float(temperature),
-              'centroids_sha256': digest, 'version': EXTRACTION_VERSION}
+              'centroids_sha256': digest, 'version': EXTRACTION_VERSION,
+              'use_amp': bool(use_amp)}
     images = getattr(dataset, 'images', None)
     if isinstance(images, np.memmap):
         source_path = Path(images.filename)
@@ -344,12 +345,12 @@ def cached_infer_scores(model, dataset, device, cache_path, fingerprint, tempera
     if cache_path.exists():
         result = load_npz(cache_path)
         saved_fingerprint = str(result.pop('fingerprint').item())
-        if saved_fingerprint != fingerprint:
-            raise ValueError(f'{cache_path} belongs to different model/data inputs')
-        if result['scores'].shape != (len(dataset), len(METHODS)):
-            raise ValueError(f'Invalid score cache shape at {cache_path}')
-        print(f'Reusing {description} scores ({len(dataset):,} images)', flush=True)
-        return result
+        if saved_fingerprint == fingerprint:
+            if result['scores'].shape != (len(dataset), len(METHODS)):
+                raise ValueError(f'Invalid score cache shape at {cache_path}')
+            print(f'Reusing {description} scores ({len(dataset):,} images)', flush=True)
+            return result
+        print(f'Recomputing stale {description} score cache', flush=True)
     result = infer_scores(model, dataset, device, temperature, centroids,
                           batch_size, workers, use_amp, description)
     result['fingerprint'] = np.asarray(fingerprint)
@@ -409,7 +410,8 @@ def run(run_root, data_root, report_root, seeds=(0, 1),
         feature_root = seed_root / 'reliability_features'
         feature_root.mkdir(parents=True, exist_ok=True)
         cache_config = dict(seed=seed, split_seed=int(config['split_seed']),
-                            model_id=config['model_id'], image_size=224, feature_dim=feature_dim)
+                            model_id=config['model_id'], image_size=224, feature_dim=feature_dim,
+                            use_amp=bool(use_amp))
         extracted = {}
         for split, expected_n in (('train', 40000), ('cal', 5000), ('test_clean', 10000)):
             loader = DataLoader(datasets_by_split[split], batch_size=batch_size, shuffle=False,
@@ -468,7 +470,8 @@ def run(run_root, data_root, report_root, seeds=(0, 1),
         for name, dataset in all_eval:
             result = cached_infer_scores(
                 model, dataset, device, score_cache / f'{name}.npz',
-                dataset_fingerprint(dataset, name, checkpoint_hash, temperature, centroids),
+                dataset_fingerprint(dataset, name, checkpoint_hash, temperature, centroids,
+                                    use_amp=use_amp),
                 temperature, centroids, batch_size, workers, use_amp, name)
             if name.startswith('test_c_'):
                 if not np.array_equal(result['labels'], clean['labels']):

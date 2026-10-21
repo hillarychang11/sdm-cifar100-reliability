@@ -26,30 +26,73 @@ if missing:
     subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', *missing])
 print('Evaluation dependencies ready')""")
 
-add('code', """from google.colab import drive
-drive.mount('/content/drive')
-from pathlib import Path
-import subprocess
+add('markdown', """## Setup, authenticate, and check saved model files
 
+Mount the Drive that contains the completed ConvNeXt run. The repository is private, so add a GitHub fine-grained token as a Colab Secret named `GH_TOKEN` with **Contents: Read-only** access to this repository, then enable notebook access to that secret. Do not paste the token into a notebook cell. The token is passed to Git through a temporary process environment and is not written to Drive.
+
+Each evaluated seed must have `best.pt`, `split_indices.npz`, `outputs/manifest.json`, and the saved calibration/test logits, labels, and IDs. The notebook evaluates every requested seed with complete artifacts. If seed 1 is incomplete, it warns and evaluates seed 0 only so you can get a clearly labeled preliminary result; it never substitutes the ResNet manifest or starts training. Rerun this setup after seed 1's training notebook has finished exporting its files to include both seeds.""")
+
+add('code', """import base64, os, shutil, subprocess, sys
+from pathlib import Path
+from google.colab import drive, userdata
+
+drive.mount('/content/drive')
 REPO = Path('/content/sdm-cifar100-reliability')
-if REPO.exists():
-    subprocess.run(['git', '-C', str(REPO), 'pull', '--ff-only'], check=True)
+repo_url = 'https://github.com/hillarychang11/sdm-cifar100-reliability.git'
+try:
+    token = userdata.get('GH_TOKEN')
+except Exception as exc:
+    raise RuntimeError('Add a Colab Secret named GH_TOKEN and grant this notebook access.') from exc
+if not token:
+    raise RuntimeError('The GH_TOKEN Colab Secret is empty or unavailable.')
+
+env = os.environ.copy()
+env['GIT_CONFIG_COUNT'] = '1'
+env['GIT_CONFIG_KEY_0'] = 'http.https://github.com/.extraheader'
+env['GIT_CONFIG_VALUE_0'] = 'AUTHORIZATION: basic ' + base64.b64encode(
+    f'x-access-token:{token}'.encode()).decode()
+del token
+if REPO.exists() and not (REPO / '.git').exists():
+    shutil.rmtree(REPO)  # temporary Colab runtime files only
+if (REPO / '.git').exists():
+    subprocess.run(['git', '-C', str(REPO), 'pull', '--ff-only'], check=True, env=env)
 else:
-    subprocess.run(['git', 'clone', '--depth', '1',
-                    'https://github.com/hillarychang11/sdm-cifar100-reliability.git', str(REPO)], check=True)
-import sys
+    subprocess.run(['git', 'clone', '--depth', '1', repo_url, str(REPO)], check=True, env=env)
+del env
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-DATA_ROOT = Path('/content/sdm_data')
+DATA_ROOT = Path('/content/data')
 RUN_ROOT = Path('/content/drive/MyDrive/sdm_cifar100/convnext_base_in22k')
 REPORT_ROOT = Path('/content/drive/MyDrive/sdm_cifar100/convnext_reliability_v1')
 SEEDS = [0, 1]
 CORRUPTIONS = ['gaussian_noise', 'motion_blur', 'jpeg_compression']
 BATCH_SIZE = 16
 WORKERS = 2
+
+required = ('best.pt', 'split_indices.npz', 'outputs/manifest.json',
+            'outputs/cal_logits.npy', 'outputs/cal_labels.npy', 'outputs/cal_ids.npy',
+            'outputs/test_clean_logits.npy', 'outputs/test_clean_labels.npy',
+            'outputs/test_clean_ids.npy')
+available, incomplete = [], {}
+for seed in SEEDS:
+    missing = [name for name in required if not (RUN_ROOT / f'seed{seed}' / name).is_file()]
+    if missing:
+        incomplete[seed] = missing
+    else:
+        available.append(seed)
+if not available:
+    details = '\\n'.join(f'seed{s}: {", ".join(files)}' for s, files in incomplete.items())
+    raise FileNotFoundError('No complete ConvNeXt seed artifacts found under RUN_ROOT:\\n' + details)
+SEEDS = available
+if incomplete:
+    print('WARNING: incomplete seed artifacts will be skipped for this preliminary run:')
+    for seed, files in incomplete.items():
+        print(f'  seed {seed}: missing {", ".join(files)}')
+    print('This run is single-seed and must not be reported as a two-seed result.')
+print('Seeds selected for evaluation:', SEEDS)
 print('Run artifacts:', RUN_ROOT)
-print('Data:', DATA_ROOT)
+print('Corruption data:', DATA_ROOT)
 print('Reports:', REPORT_ROOT)""")
 
 add('markdown', """## Download the requested corruption arrays
@@ -63,18 +106,20 @@ add('markdown', """## Extract and evaluate
 
 Select a GPU runtime before starting. Completed clean feature splits are cached under each seed’s Drive folder; completed shifted/OOD score splits are cached in `REPORT_ROOT`. If the runtime disconnects, reconnect, rerun setup and data preparation, then rerun evaluation with the same paths and settings. It reuses complete matching caches. A partial split is recomputed.
 
-The clean test labels are used only for final metrics. They are checked against the labels and predictions saved by the accuracy run. SVHN labels are used only to validate dataset loading; no digit label is treated as a CIFAR-100 class.""")
+The clean test labels are used only for final metrics. Inference uses full precision to match the accuracy notebook's saved clean logits; cache fingerprints include precision, so incomplete AMP caches from an earlier attempt are recomputed. SVHN labels are used only to validate dataset loading; no digit label is treated as a CIFAR-100 class.""")
 
 add('code', """import torch
 from convnext_reliability import run
 assert torch.cuda.is_available(), 'Select a GPU runtime before evaluation.'
 results = run(run_root=RUN_ROOT, data_root=DATA_ROOT, report_root=REPORT_ROOT,
               seeds=SEEDS, corruptions=CORRUPTIONS, batch_size=BATCH_SIZE,
-              workers=WORKERS)
-print('Completed seeds:', list(results['results']))""")
+              workers=WORKERS, use_amp=False)
+print('Completed seeds:', results['seeds'])""")
 
 add('code', """import pandas as pd
+import matplotlib.pyplot as plt
 from IPython.display import display
+
 print('Clean test selective-prediction results')
 metrics = pd.read_csv(REPORT_ROOT/'metrics.csv')
 display(metrics[metrics.split == 'test_clean'].sort_values(['method', 'target']))
@@ -85,9 +130,44 @@ display(per_class[(per_class.split == 'test_clean') & (per_class.method == 'all_
 print('Matched-coverage risk and discrete AURC')
 display(pd.read_csv(REPORT_ROOT/'matched_coverage.csv').query("split == 'test_clean'"))
 print('CIFAR-100-C clean accuracy by corruption severity')
-display(pd.read_csv(REPORT_ROOT/'corruption_accuracy.csv'))
+corruption_accuracy = pd.read_csv(REPORT_ROOT/'corruption_accuracy.csv')
+display(corruption_accuracy.sort_values(['corruption', 'severity', 'seed']))
+fig, ax = plt.subplots(figsize=(9, 5))
+for corruption, group in corruption_accuracy.groupby('corruption'):
+    summary = group.groupby('severity').accuracy.agg(['mean', 'std']).reset_index()
+    ax.plot(summary.severity, summary['mean'], marker='o', label=corruption)
+ax.set(xlabel='CIFAR-100-C severity', ylabel='Top-1 accuracy',
+       title='ConvNeXt accuracy as corruption severity increases', xticks=[1, 2, 3, 4, 5])
+ax.set_ylim(0, 1); ax.grid(alpha=.25); ax.legend()
+fig.tight_layout(); fig.savefig(REPORT_ROOT/'corruption_accuracy_by_severity.png', dpi=160); plt.show()
+
+print('Accepted accuracy and coverage by corruption severity (calibration-fitted thresholds)')
+shift_metrics = metrics[metrics.split.str.startswith('test_c_')].copy()
+shift_metrics['corruption'] = shift_metrics['split'].str.extract(r'test_c_(.*)_sev[1-5]')[0]
+shift_metrics['severity'] = shift_metrics['split'].str.extract(r'_sev([1-5])').astype(int)
+display(shift_metrics.sort_values(['corruption', 'severity', 'method', 'target']))
+target_metrics = shift_metrics[(shift_metrics.target == 0.90) &
+                               (shift_metrics.method != 'all_predictions')]
+target_plot = (target_metrics.groupby(['corruption', 'severity', 'method'], as_index=False)
+               [['coverage', 'accepted_accuracy']].mean())
+fig, axes = plt.subplots(1, len(CORRUPTIONS), figsize=(16, 4.5), sharey=True)
+for ax, corruption in zip(axes, CORRUPTIONS):
+    subset = target_plot[target_plot.corruption == corruption]
+    for method, group in subset.groupby('method'):
+        group = group.sort_values('severity')
+        ax.plot(group.severity, group.coverage, marker='o', label=f'{method} coverage')
+        ax.plot(group.severity, group.accepted_accuracy, marker='x', linestyle='--',
+                label=f'{method} accepted accuracy')
+    ax.set_title(corruption); ax.set_xlabel('Severity'); ax.set_xticks([1, 2, 3, 4, 5])
+    ax.grid(alpha=.25)
+axes[0].set_ylabel('Rate')
+axes[-1].legend(bbox_to_anchor=(1.04, 1), loc='upper left', fontsize=8)
+fig.suptitle('Frozen 90% calibration-target policies under corruption')
+fig.tight_layout(); fig.savefig(REPORT_ROOT/'corruption_selective_by_severity.png', dpi=160); plt.show()
+
 print('SVHN OOD detection and frozen-policy rejection')
-display(pd.read_csv(REPORT_ROOT/'ood_metrics.csv'))
+ood = pd.read_csv(REPORT_ROOT/'ood_metrics.csv')
+display(ood)
 print('All reports saved under:', REPORT_ROOT)""")
 
 notebook = {
