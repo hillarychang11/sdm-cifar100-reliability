@@ -1,0 +1,4 @@
+accuracy,macro_recall,num_examples,num_classes,fine_accuracy,superclass_accuracy,fine_errors,within_superclass_errors,cross_superclass_errors,within_superclass_error_rate,cross_superclass_error_rate,method,best_epoch,best_val_fine_accuracy
+0.7528,0.7528,10000,100,0.7528,0.8441,2472,913,1559,0.369336569579288,0.6306634304207119,flat_linear,11.0,0.7522000074386597
+0.7292,0.7291999999999998,10000,100,0.7292,0.8278,2708,986,1722,0.3641063515509601,0.6358936484490398,coarse_to_fine,18.0,0.722599983215332
+0.7548,0.7548,10000,100,0.7548,0.8459,2452,911,1541,0.37153344208809136,0.6284665579119086,phase1_resnet18,,

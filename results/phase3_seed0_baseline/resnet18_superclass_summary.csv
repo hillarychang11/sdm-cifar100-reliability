@@ -1,0 +1,2 @@
+fine_accuracy,superclass_accuracy,fine_errors,within_superclass_errors,cross_superclass_errors,within_superclass_error_rate,cross_superclass_error_rate
+0.7548,0.8459,2452,911,1541,0.37153344208809136,0.6284665579119086

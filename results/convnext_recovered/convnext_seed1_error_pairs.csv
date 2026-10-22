@@ -1,0 +1,16 @@
+actual_id,actual_class,predicted_id,predicted_class,count
+52,oak_tree,47,maple_tree,22
+47,maple_tree,52,oak_tree,16
+2,baby,11,boy,10
+11,boy,46,man,10
+35,girl,98,woman,10
+59,pine_tree,52,oak_tree,9
+35,girl,11,boy,8
+11,boy,2,baby,7
+46,man,98,woman,7
+47,maple_tree,96,willow_tree,7
+55,otter,72,seal,7
+96,willow_tree,52,oak_tree,7
+99,worm,78,snake,7
+96,willow_tree,47,maple_tree,6
+2,baby,35,girl,5
