@@ -67,7 +67,7 @@ RUN_ROOT = Path('/content/drive/MyDrive/sdm_cifar100/convnext_base_in22k')
 REPORT_ROOT = Path('/content/drive/MyDrive/sdm_cifar100/convnext_reliability_v1')
 SEEDS = [0, 1]
 CORRUPTIONS = ['gaussian_noise', 'motion_blur', 'jpeg_compression']
-BATCH_SIZE = 16
+BATCH_SIZE = 32
 WORKERS = 2
 
 required = ('best.pt', 'split_indices.npz', 'outputs/manifest.json',
@@ -102,18 +102,45 @@ The official archive is about 2.9 GB. This extracts only the three requested cor
 add('code', """from prepare_shift_data import prepare
 prepare(DATA_ROOT, CORRUPTIONS)""")
 
+add('markdown', """## Ensure the SVHN test file is available
+
+The evaluator needs the SVHN test split for far-OOD metrics. If the default Stanford download fails, this cell fetches the same file from a Hugging Face dataset mirror and verifies it with torchvision's expected MD5 before evaluation.""")
+
+add('code', """from pathlib import Path
+from shutil import copyfile
+from torchvision.datasets import SVHN
+from torchvision.datasets.utils import check_integrity
+
+DATA_ROOT = Path(DATA_ROOT)
+DATA_ROOT.mkdir(parents=True, exist_ok=True)
+_, filename, md5 = SVHN.split_list["test"]
+path = DATA_ROOT / filename
+
+if not check_integrity(str(path), md5):
+    from huggingface_hub import hf_hub_download
+    cached = hf_hub_download(
+        repo_id="darcook/DCPV-Artifacts",
+        repo_type="dataset",
+        filename="data/svhn/test_32x32.mat",
+    )
+    copyfile(cached, path)
+
+if not check_integrity(str(path), md5):
+    raise ValueError("SVHN test file is missing or failed its MD5 check.")
+print("Verified SVHN test file:", path)""")
+
 add('markdown', """## Extract and evaluate
 
-Select a GPU runtime before starting. Completed clean feature splits are cached under each seed’s Drive folder; completed shifted/OOD score splits are cached in `REPORT_ROOT`. If the runtime disconnects, reconnect, rerun setup and data preparation, then rerun evaluation with the same paths and settings. It reuses complete matching caches. A partial split is recomputed.
+Select a GPU runtime. This uses the completed ConvNeXt checkpoints and does not train. The batch size (32) and mixed-precision inference match the training notebook's saved calibration/test logits. Complete matching feature and shifted-score caches are reused; partial or stale caches are recomputed.
 
-The clean test labels are used only for final metrics. Inference uses full precision to match the accuracy notebook's saved clean logits; cache fingerprints include precision, so incomplete AMP caches from an earlier attempt are recomputed. SVHN labels are used only to validate dataset loading; no digit label is treated as a CIFAR-100 class.""")
+If Colab disconnects, rerun setup, CIFAR-100-C preparation, SVHN verification, and evaluation. The clean test labels are used only for final metrics. SVHN labels are used only to validate loading; digit labels are not treated as CIFAR-100 classes.""")
 
 add('code', """import torch
 from convnext_reliability import run
 assert torch.cuda.is_available(), 'Select a GPU runtime before evaluation.'
 results = run(run_root=RUN_ROOT, data_root=DATA_ROOT, report_root=REPORT_ROOT,
               seeds=SEEDS, corruptions=CORRUPTIONS, batch_size=BATCH_SIZE,
-              workers=WORKERS, use_amp=False)
+              workers=WORKERS, use_amp=True)
 print('Completed seeds:', results['seeds'])""")
 
 add('code', """import pandas as pd
