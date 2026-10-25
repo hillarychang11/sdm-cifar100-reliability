@@ -16,6 +16,8 @@ This is an architecture experiment prompted by the team's suggestion to try Conv
 2. Run from the top. Checkpoints and reports are written to `MyDrive/sdm_cifar100/convnext_base_in22k`. Each seed resumes from its saved epoch checkpoint when its configuration is unchanged.
 3. Review each seed's `outputs/manifest.json`, `test_clean_per_class.csv`, `test_clean_error_pairs.csv`, and `test_clean_confusion.npy`; then review `summary_by_seed.csv` and `summary_mean_std.csv`.
 
+If seed 1 already has `best.pt`, `last.pt`, `history.json`, and `split_indices.npz` but its `outputs/` exports are missing, use [resume_seed1_export_colab.ipynb](../resume_seed1_export_colab.ipynb). It selects only seed 1, resumes with the original configuration, and verifies the manifest and calibration/test exports afterward.
+
 If a GPU runs out of memory, lower `BATCH_SIZE` and choose a fresh output folder for the changed run configuration. Do not delete a partial run until you have decided whether to preserve it.
 
 ## Interpretation and limits
