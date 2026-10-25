@@ -1,6 +1,6 @@
 # Teammate 2: corruption and OOD results
 
-These results are transcribed from the completed `convnext_reliability_colab.ipynb` run stored in Drive at `sdm_cifar100/convnext_reliability_v1/`. The run used seed 0 only. Seed 1 did not have a complete ConvNeXt export, so these are preliminary single-seed measurements, not a two-seed mean or variance estimate.
+These results are transcribed from the completed `convnext_reliability_colab.ipynb` run stored in Drive at `sdm_cifar100/convnext_reliability_v1/`. Reliability evaluation used seed 0 only because the Drive mounted for that run was missing seed 1's manifest and calibration/test exports. These are preliminary single-seed reliability measurements, not a two-seed mean or variance estimate.
 
 The evaluated classifier was the ImageNet-22k-pretrained ConvNeXt-Base fine-tuned on CIFAR-100. Clean test top-1 accuracy was **93.36%** (9,336/10,000). This is the classifier baseline; the notebook compares MSP, negative entropy, temperature-scaled MSP, and distance to the nearest training-class centroid. It does not implement SDM.
 
@@ -31,4 +31,4 @@ On the clean test set, none of the four score methods reached 95% accepted accur
 
 ## Limits and next work
 
-The benchmark uses one seed and three CIFAR-100-C corruptions, and it does not verify overlap between ImageNet-22k pretraining data and the evaluation datasets. Complete seed-1 ConvNeXt artifacts, rerun the same protocol for seed 1, then report per-seed values and mean ± standard deviation. Keep these results labeled as baseline reliability comparisons, not as SDM results or a deployment guarantee.
+The saved ConvNeXt training notebook shows that seed 1 did finish training: best epoch 20, validation accuracy 93.52%, and clean test accuracy 93.57%. The later reliability run could not see seed 1's exported manifest and calibration/test files in its mounted Drive. Locate or copy the completed seed-1 folder with those exports, then rerun reliability evaluation for both seeds; retraining seed 1 is unnecessary if those files are available. The benchmark covers three CIFAR-100-C corruptions and does not verify overlap between ImageNet-22k pretraining data and evaluation datasets. Keep these results labeled as baseline reliability comparisons, not SDM results or a deployment guarantee.
