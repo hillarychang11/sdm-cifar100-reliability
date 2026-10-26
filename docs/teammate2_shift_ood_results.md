@@ -1,8 +1,10 @@
 # Teammate 2: corruption and OOD results
 
-These results are transcribed from the completed `convnext_reliability_colab.ipynb` run stored in Drive at `sdm_cifar100/convnext_reliability_v1/`. Reliability evaluation used seed 0 only because the Drive mounted for that run was missing seed 1's manifest and calibration/test exports. These are preliminary single-seed reliability measurements, not a two-seed mean or variance estimate.
+These results are transcribed from the completed `convnext_reliability_colab.ipynb` run stored in Drive at `sdm_cifar100/convnext_reliability_v1/`. That reliability evaluation used seed 0 only because seed 1's manifest and calibration/test exports were missing at the time. These remain preliminary single-seed reliability measurements, not a two-seed mean or variance estimate.
 
 The evaluated classifier was the ImageNet-22k-pretrained ConvNeXt-Base fine-tuned on CIFAR-100. Clean test top-1 accuracy was **93.36%** (9,336/10,000). This is the classifier baseline; the notebook compares MSP, negative entropy, temperature-scaled MSP, and distance to the nearest training-class centroid. It does not implement SDM.
+
+Seed 1 has now resumed from the checkpoint in Drive and completed epoch 20. The current recovered run selected best epoch 18, with **93.62% validation accuracy** and **93.65% clean test accuracy**. Its manifest and calibration/test exports passed verification. These are clean-classification results; seed-1 corruption and SVHN reliability results still need to be run.
 
 ## CIFAR-100-C accuracy by severity
 
@@ -31,4 +33,4 @@ On the clean test set, none of the four score methods reached 95% accepted accur
 
 ## Limits and next work
 
-An earlier saved training-notebook output reports seed 1 reaching epoch 20, validation accuracy 93.52%, and clean test accuracy 93.57%. However, the Drive checkpoint currently mounted in Colab has a `history.json` ending at epoch 7, and its `outputs/` directory lacks the manifest and calibration/test exports. Treat the earlier 20-epoch output as a record from a different or older saved run; it does not establish that the checkpoint currently in Drive finished. Resume the current seed-1 checkpoint with the original configuration, let it finish, and regenerate its exports using [the seed-1 resume notebook](../resume_seed1_export_colab.ipynb). Then rerun reliability evaluation for both seeds. The benchmark covers three CIFAR-100-C corruptions and does not verify overlap between ImageNet-22k pretraining data and evaluation datasets. Keep these results labeled as baseline reliability comparisons, not SDM results or a deployment guarantee.
+The executed seed-1 resume notebook is archived at [`results/seed1_resume_export_executed.ipynb`](../results/seed1_resume_export_executed.ipynb). Rerun reliability evaluation with both seeds now that seed-1 exports are verified, then replace this preliminary single-seed report with the combined results. The benchmark covers three CIFAR-100-C corruptions and does not verify overlap between ImageNet-22k pretraining data and evaluation datasets. Keep these results labeled as baseline reliability comparisons, not SDM results or a deployment guarantee.
