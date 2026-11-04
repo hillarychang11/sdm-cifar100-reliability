@@ -1,0 +1,187 @@
+{
+  "seeds": [
+    0,
+    1
+  ],
+  "corruptions": [
+    "gaussian_noise",
+    "motion_blur",
+    "jpeg_compression"
+  ],
+  "targets": [
+    0.9,
+    0.95
+  ],
+  "min_accepted": 100,
+  "methods": [
+    "msp",
+    "negative_entropy",
+    "temperature",
+    "centroid_distance"
+  ],
+  "pretraining": "ImageNet-22k; pretraining-set overlap cannot be ruled out",
+  "results": {
+    "0": {
+      "checkpoint_sha256": "202bb436c317289e88f34c736e3eb87f735ef6edd89b8971a8d672585f3ed60c",
+      "clean_accuracy": 0.9336,
+      "temperature": 1.6702605972209141,
+      "feature_dim": 1024,
+      "policies": {
+        "msp": [
+          {
+            "threshold": 0.3056542951014441,
+            "target": 0.9,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2500,
+            "calibration_coverage": 1.0,
+            "calibration_accuracy": 0.9396
+          },
+          {
+            "threshold": 0.6634941332666979,
+            "target": 0.95,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2450,
+            "calibration_coverage": 0.98,
+            "calibration_accuracy": 0.950204081632653
+          }
+        ],
+        "negative_entropy": [
+          {
+            "threshold": -2.4103940030346456,
+            "target": 0.9,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2500,
+            "calibration_coverage": 1.0,
+            "calibration_accuracy": 0.9396
+          },
+          {
+            "threshold": -0.7992219595376073,
+            "target": 0.95,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2447,
+            "calibration_coverage": 0.9788,
+            "calibration_accuracy": 0.9501430322844299
+          }
+        ],
+        "temperature": [
+          {
+            "threshold": 0.14160994848448621,
+            "target": 0.9,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2500,
+            "calibration_coverage": 1.0,
+            "calibration_accuracy": 0.9396
+          },
+          {
+            "threshold": 0.45432517319345883,
+            "target": 0.95,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2447,
+            "calibration_coverage": 0.9788,
+            "calibration_accuracy": 0.9501430322844299
+          }
+        ],
+        "centroid_distance": [
+          {
+            "threshold": -22.373009746988654,
+            "target": 0.9,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2500,
+            "calibration_coverage": 1.0,
+            "calibration_accuracy": 0.9396
+          },
+          {
+            "threshold": -19.216024075698947,
+            "target": 0.95,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2420,
+            "calibration_coverage": 0.968,
+            "calibration_accuracy": 0.95
+          }
+        ]
+      }
+    },
+    "1": {
+      "checkpoint_sha256": "dbdca244cf6abfcdc5adffaad169e0dfab81902b2fbd72bc331f986a401d92de",
+      "clean_accuracy": 0.9365,
+      "temperature": 1.6463358908115113,
+      "feature_dim": 1024,
+      "policies": {
+        "msp": [
+          {
+            "threshold": 0.23965911522185313,
+            "target": 0.9,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2500,
+            "calibration_coverage": 1.0,
+            "calibration_accuracy": 0.9344
+          },
+          {
+            "threshold": 0.7170611217447393,
+            "target": 0.95,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2432,
+            "calibration_coverage": 0.9728,
+            "calibration_accuracy": 0.9502467105263158
+          }
+        ],
+        "negative_entropy": [
+          {
+            "threshold": -2.6717777740244024,
+            "target": 0.9,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2500,
+            "calibration_coverage": 1.0,
+            "calibration_accuracy": 0.9344
+          },
+          {
+            "threshold": -0.6983524685502126,
+            "target": 0.95,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2425,
+            "calibration_coverage": 0.97,
+            "calibration_accuracy": 0.9501030927835051
+          }
+        ],
+        "temperature": [
+          {
+            "threshold": 0.12187955585276657,
+            "target": 0.9,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2500,
+            "calibration_coverage": 1.0,
+            "calibration_accuracy": 0.9344
+          },
+          {
+            "threshold": 0.5183415230959435,
+            "target": 0.95,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2424,
+            "calibration_coverage": 0.9696,
+            "calibration_accuracy": 0.9500825082508251
+          }
+        ],
+        "centroid_distance": [
+          {
+            "threshold": -22.49674812552161,
+            "target": 0.9,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2500,
+            "calibration_coverage": 1.0,
+            "calibration_accuracy": 0.9344
+          },
+          {
+            "threshold": -18.5663988949773,
+            "target": 0.95,
+            "status": "empirical_target_met",
+            "calibration_accepted": 2373,
+            "calibration_coverage": 0.9492,
+            "calibration_accuracy": 0.9502739148756848
+          }
+        ]
+      }
+    }
+  },
+  "calibration": "temperature and thresholds use disjoint classwise halves of CIFAR-100 calibration split",
+  "aurc": "mean prefix risk after descending reliability score; ties use expected within-tie ordering"
+}
