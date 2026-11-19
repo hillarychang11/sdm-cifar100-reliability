@@ -1,0 +1,5 @@
+method,Gaussian noise,JPEG compression,Motion blur
+centroid_distance,12,11,16
+msp,35,34,39
+negative_entropy,39,45,35
+temperature,23,20,18
