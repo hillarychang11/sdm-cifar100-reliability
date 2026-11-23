@@ -35,3 +35,7 @@ The plot shows all four fitted alpha levels for configuration B. Acceptance is c
 ## Calibration probabilities
 
 In configuration A, bowl is correctly classified on 48 of 50 calibration images (96%). However, its highest eligible true-class SDM probability is only 0.4965. None of its 48 eligible examples reaches 0.55, the lowest alpha in the model's default grid. This helps explain how the model can classify bowl accurately while failing the conditions needed to construct a reliability region.
+
+![Calibration probabilities by class](../results/per_class_review/per_class_calibration_evidence.png)
+
+Each dot represents an eligible calibration example. The percentages above each class show classification accuracy on all 50 calibration images. Bowl's scores remain below the dashed 0.55 line despite its high classification accuracy.
