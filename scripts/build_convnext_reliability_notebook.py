@@ -59,8 +59,8 @@ if (REPO / '.git').exists():
 else:
     subprocess.run(['git', 'clone', '--depth', '1', repo_url, str(REPO)], check=True, env=env)
 del env
-if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
+if str(REPO / 'src') not in sys.path:
+    sys.path.insert(0, str(REPO / 'src'))
 
 DATA_ROOT = Path('/content/data')
 RUN_ROOT = Path('/content/drive/MyDrive/sdm_cifar100/convnext_base_in22k')
@@ -206,6 +206,6 @@ notebook = {
     'nbformat': 4,
     'nbformat_minor': 5,
 }
-(ROOT / 'convnext_reliability_colab.ipynb').write_text(
+(ROOT / 'notebooks' / 'convnext_reliability_colab.ipynb').write_text(
     json.dumps(notebook, indent=1, ensure_ascii=False) + '\n')
 print('Wrote convnext_reliability_colab.ipynb')

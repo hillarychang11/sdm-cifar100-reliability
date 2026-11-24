@@ -12,18 +12,18 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import nbformat
 ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT))
+sys.path.insert(0,str(ROOT/'src'))
 sys.path.insert(0,str(ROOT/'tests'))
 from test_shift_evaluation import fixture
 from shift_evaluation import run
 from shift_data import ALL_CORRUPTIONS,STANDARD_CORRUPTIONS,EXTRA_CORRUPTIONS
-nb=nbformat.read(ROOT/'phase2_shift_colab.ipynb',as_version=4);nbformat.validate(nb)
+nb=nbformat.read(ROOT/'notebooks'/'phase2_shift_colab.ipynb',as_version=4);nbformat.validate(nb)
 for cell in nb.cells:
     if cell.cell_type=='code':
         tree=ast.parse('\n'.join(l for l in cell.source.splitlines() if not l.startswith('%')))
         if cell.source.startswith('MODULES = '):
             for name,source in ast.literal_eval(tree.body[0].value).items():
-                assert source==(ROOT/name).read_text(),name
+                assert source==(ROOT/'src'/name).read_text(),name
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)/'input';report=Path(tmp)/'report'
     corruptions=['gaussian_noise','motion_blur','jpeg_compression']

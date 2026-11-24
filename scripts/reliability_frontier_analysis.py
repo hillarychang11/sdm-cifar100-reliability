@@ -1,8 +1,10 @@
 from pathlib import Path
 import pandas as pd
 
-SRC = Path("results/convnext_reliability_two_seed/matched_coverage.csv")
-OUT = Path("results/week12")
+ROOT = Path(__file__).resolve().parents[1]
+
+SRC = ROOT / Path("results/convnext_reliability_two_seed/matched_coverage.csv")
+OUT = ROOT / Path("results/week12")
 OUT.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(SRC)

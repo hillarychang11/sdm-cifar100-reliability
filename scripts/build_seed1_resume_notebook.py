@@ -54,8 +54,8 @@ print(f"Saved history: {len(history)} epochs; latest recorded epoch: {last_saved
 print("The next cell runs only seed 1 and resumes from last.pt.")""")
 
 modules = {
-    "data.py": (ROOT / "data.py").read_text(),
-    "convnext_finetune.py": (ROOT / "convnext_finetune.py").read_text(),
+    "data.py": (ROOT / 'src' / "data.py").read_text(),
+    "convnext_finetune.py": (ROOT / 'src' / "convnext_finetune.py").read_text(),
 }
 bootstrap = """from pathlib import Path
 import sys
@@ -157,7 +157,7 @@ notebook = {
     "nbformat": 4,
     "nbformat_minor": 5,
 }
-(ROOT / "resume_seed1_export_colab.ipynb").write_text(
+(ROOT / 'notebooks' / "resume_seed1_export_colab.ipynb").write_text(
     json.dumps(notebook, indent=1, ensure_ascii=False) + "\n"
 )
 print("Wrote resume_seed1_export_colab.ipynb")

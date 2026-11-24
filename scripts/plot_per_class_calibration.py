@@ -1,7 +1,7 @@
 """Plot per-class acceptance and calibration evidence directly from the ZIP.
 
 No inference or training. Requires matplotlib. Example:
-python scripts/plot_per_class_calibration.py --archive calibration_pair.zip --out results/per_class_review
+python scripts/plot_per_class_calibration.py --archive artifacts/calibration_pair.zip --out results/per_class_review
 """
 import argparse
 import json
@@ -105,7 +105,7 @@ def plot(records,out):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--archive',type=Path,default=Path('calibration_pair.zip'))
+    parser.add_argument('--archive',type=Path,default=Path(__file__).resolve().parents[1] / 'artifacts' / 'calibration_pair.zip')
     parser.add_argument('--out',type=Path,default=Path('results/per_class_review'))
     args=parser.parse_args()
     records=analyze(args.archive)

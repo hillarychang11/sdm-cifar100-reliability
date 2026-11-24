@@ -1,6 +1,6 @@
 # ConvNeXt reliability evaluation
 
-Open [convnext_reliability_colab.ipynb](../convnext_reliability_colab.ipynb) in Colab and select a GPU. It evaluates the existing ConvNeXt-Base ImageNet-22k checkpoints under `MyDrive/sdm_cifar100/convnext_base_in22k/seed0` and `seed1`; it does not train either model again.
+Open [convnext_reliability_colab.ipynb](../notebooks/convnext_reliability_colab.ipynb) in Colab and select a GPU. It evaluates the existing ConvNeXt-Base ImageNet-22k checkpoints under `MyDrive/sdm_cifar100/convnext_base_in22k/seed0` and `seed1`; it does not train either model again.
 
 The notebook extracts training, calibration, and clean-test features/logits using the same 224-pixel bicubic resize and ImageNet normalization as fine-tuning. To reproduce the saved calibration/test logits, evaluation uses mixed precision and batch size 32, matching the fine-tuning notebook's inference export settings. It checks extracted calibration/test labels, IDs, and predicted classes against the completed accuracy run. Training features form class centroids. The calibration set is split into disjoint classwise halves: one fits scalar temperature, the other selects empirical 90% and 95% accepted-accuracy thresholds. Those thresholds remain fixed for all test, corruption, and OOD results.
 

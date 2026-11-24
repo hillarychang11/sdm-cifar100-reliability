@@ -1,6 +1,6 @@
 # Phase 3: class-error analysis and hierarchical head comparison
 
-Open [phase3_hierarchy_colab.ipynb](../phase3_hierarchy_colab.ipynb) in Colab. This phase follows the Phase 2 baseline evaluation. It uses the official CIFAR-100 superclass taxonomy to test whether a coarse-to-fine classifier head changes clean fine-class accuracy and recall.
+Open [phase3_hierarchy_colab.ipynb](../notebooks/phase3_hierarchy_colab.ipynb) in Colab. This phase follows the Phase 2 baseline evaluation. It uses the official CIFAR-100 superclass taxonomy to test whether a coarse-to-fine classifier head changes clean fine-class accuracy and recall.
 
 ## What it does
 

@@ -76,7 +76,7 @@ print('Phase 1 inputs:', RUN_ROOT)
 print('Phase 3 outputs:', OUTPUT_ROOT)
 print('Device:', DEVICE, '| torch:', torch.__version__, '| torchvision:', torchvision.__version__)''')
 
-source = (ROOT / 'phase3_hierarchy.py').read_text()
+source = (ROOT / 'src' / 'phase3_hierarchy.py').read_text()
 code('''PHASE3_SOURCE = ''' + repr(source) + '''
 phase3_path = Path('/content/phase3_hierarchy.py')
 phase3_path.write_text(PHASE3_SOURCE)
@@ -122,5 +122,5 @@ Compare the hierarchy against both the original ResNet and the newly fitted flat
 notebook = {'cells': cells, 'metadata': {'colab': {'name': 'phase3_hierarchy_colab.ipynb', 'provenance': []},
     'kernelspec': {'display_name': 'Python 3', 'language': 'python', 'name': 'python3'}},
     'nbformat': 4, 'nbformat_minor': 5}
-(ROOT / 'phase3_hierarchy_colab.ipynb').write_text(json.dumps(notebook, indent=1, ensure_ascii=False) + '\n')
+(ROOT / 'notebooks' / 'phase3_hierarchy_colab.ipynb').write_text(json.dumps(notebook, indent=1, ensure_ascii=False) + '\n')
 print('Wrote phase3_hierarchy_colab.ipynb')

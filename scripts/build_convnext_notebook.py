@@ -59,7 +59,7 @@ print('torch:', torch.__version__, 'torchvision:', torchvision.__version__, 'tim
 print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'No GPU')
 print('Output:', OUTPUT_ROOT)''')
 
-modules = {name: (ROOT / name).read_text() for name in ('data.py', 'convnext_finetune.py')}
+modules = {name: (ROOT / 'src' / name).read_text() for name in ('data.py', 'convnext_finetune.py')}
 code('''MODULES = ''' + repr(modules) + '''
 SOURCE = Path('/content/convnext_phase_source')
 SOURCE.mkdir(exist_ok=True)
@@ -118,5 +118,5 @@ notebook = {'cells': cells, 'metadata': {
     'colab': {'name': 'convnext_base_cifar100_colab.ipynb', 'provenance': []},
     'kernelspec': {'display_name': 'Python 3', 'language': 'python', 'name': 'python3'}},
     'nbformat': 4, 'nbformat_minor': 5}
-(ROOT / 'convnext_base_cifar100_colab.ipynb').write_text(json.dumps(notebook, indent=1, ensure_ascii=False) + '\n')
+(ROOT / 'notebooks' / 'convnext_base_cifar100_colab.ipynb').write_text(json.dumps(notebook, indent=1, ensure_ascii=False) + '\n')
 print('Wrote convnext_base_cifar100_colab.ipynb')

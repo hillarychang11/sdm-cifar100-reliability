@@ -1,83 +1,94 @@
 # SDM CIFAR-100 reliability
 
-**Reliability evaluation:** [ResNet Phase 2 notebook](phase2_shift_colab.ipynb) evaluates the scratch-trained ResNet checkpoints. [ConvNeXt reliability notebook](convnext_reliability_colab.ipynb) evaluates the completed ImageNet-22k ConvNeXt checkpoints without retraining, including feature extraction, calibration, selective prediction, CIFAR-100-C, and SVHN. See the [ConvNeXt run guide](docs/convnext_reliability_run_guide.md). These are baseline methods; they do not implement SDM.
+Capstone experiments on when image classifiers should predict or abstain. We compare SDM with maximum softmax probability, temperature-scaled MSP, negative entropy, and nearest-class-centroid distance on clean CIFAR-100, corrupted images, and OOD inputs.
 
-**Next experiment:** [Phase 3 hierarchy notebook](phase3_hierarchy_colab.ipynb) and [run guide](docs/phase3_run_guide.md) use CIFAR-100's official coarse classes to compare flat and coarse-to-fine linear heads on frozen Phase 1 features. It reports class-level false positives/false negatives and recall. It does not retrain ResNet or claim the hierarchy improves accuracy until the Colab run produces results.
+## Start here
 
-**Accuracy architecture experiment:** [ConvNeXt-Base fine-tuning notebook](convnext_base_cifar100_colab.ipynb) and [run guide](docs/convnext_accuracy_run_guide.md) record the team's ImageNet-22k-pretrained ConvNeXt hint with a lower backbone learning rate. Across two seeds it reached 93.36% and 93.57% clean CIFAR-100 test accuracy (93.47% mean, 0.15 percentage-point sample standard deviation). This is an empirical accuracy comparison; it does not identify whether pretraining or architecture caused the gain.
+| Work | Notebook | Results / notes |
+|---|---|---|
+| SDM experiments and calibration diagnostics | [Ethan's v7 notebook](notebooks/SDM_dataexplore_ethan_v7.ipynb) | Sections 14.12 and 14.13 contain the unified comparison and calibration stability study. |
+| Two-seed ConvNeXt reliability baselines | [Reliability evaluation](notebooks/convnext_reliability_colab.ipynb) | [Results](docs/teammate2_shift_ood_results.md) and [CSV exports](results/convnext_reliability_two_seed/) |
+| Acceptance rates and calibration evidence by class | [Per-class review](notebooks/per_class_calibration_review_colab.ipynb) | [Findings and figures](docs/per_class_calibration_findings.md) |
+| Class errors and hierarchy | [Hierarchy experiment](notebooks/phase3_hierarchy_colab.ipynb) | [Findings](results/phase3_findings.md) |
 
-## Phase 1 foundation
+The two-seed full-100-class baseline and the selected ten-class SDM comparison use different checkpoints and tasks. Keep their results separate. Report coverage alongside accepted accuracy; zero admission means accepted accuracy is undefined. Alpha levels, coverage targets, and accepted-accuracy targets have different meanings.
 
-Open **[phase1_colab.ipynb](phase1_colab.ipynb)** in Google Colab by uploading it, select a GPU runtime, and run the cells in order. The notebook is self-contained; it writes its bundled pipeline code into the runtime and saves experiment artifacts to Google Drive. No GitHub checkout is required.
+## Repository layout
 
-It covers dataset downloads, EDA and exported figures, ResNet-18 training for seeds 0 and 1, resumable checkpoints, deterministic feature/logit extraction, artifact validation, and mean ± sample standard deviation of classification accuracy. The default is 100 epochs per seed. A one-epoch smoke mode uses a separate output folder. An executed notebook with initial two-seed results is saved in `results/phase1_executed.ipynb`; see the result notes below.
+```text
+notebooks/    Colab workflows and the current SDM research notebook
+  archive/    Earlier notebook versions
+src/          Training, extraction, scoring, and evaluation modules
+scripts/      Plotting, result analysis, notebook builders, and checks
+docs/         Findings and run guides
+results/      Saved tables, figures, and executed experiment records
+artifacts/    Exported SDM scores and calibration model pairs
+tests/        Synthetic metric and pipeline checks
+```
 
-## Experimental design
+## Run a notebook
 
-- Fixed stratified split: 40,000 training, 5,000 validation, 5,000 calibration; the official 10,000 test images remain separate.
-- Validation selects the best checkpoint. Calibration never selects backbone checkpoints.
-- Seeds 0 and 1 share split membership but vary training randomness.
-- Extraction uses evaluation transforms, stable original IDs, and every sample (including partial batches).
-- Clean test, three corruption types × five severities, and all 26,032 SVHN test images are extracted. SVHN labels are provenance only, never CIFAR accuracy targets.
-- Accuracy targets are research goals, not guarantees. Phase 1 does not implement an abstention guarantee.
+Open the relevant file from `notebooks/` in Google Colab. The training and feature-inference workflows need a GPU. The per-class review only reads saved results and works on CPU.
 
-## Files retained
+- [ConvNeXt reliability guide](docs/convnext_reliability_run_guide.md)
+- [ConvNeXt training and resume guide](docs/convnext_accuracy_run_guide.md)
+- [ResNet corruption/OOD guide](docs/phase2_run_guide.md)
+- [Hierarchy experiment guide](docs/phase3_run_guide.md)
 
-| File | Purpose |
-| --- | --- |
-| `phase1_colab.ipynb` | Complete Colab workflow and EDA |
-| `data.py` | Datasets, stratified split IDs, deterministic loaders |
-| `prepare_data.py` | Official corruption archive download, checksum verification, selective extraction |
-| `model.py` | CIFAR-adapted ResNet-18 |
-| `train.py` | Training, validation selection, epoch-boundary resume |
-| `extract_features.py` | Complete per-seed feature/logit arrays and completion manifests |
-| `scripts/build_notebook.py` | Rebuild the self-contained notebook after changing modules |
-| `tests/test_phase1.py` | Synthetic pipeline tests without dataset downloads |
+The ConvNeXt reliability notebook uses the private repository and requires a read-only `GH_TOKEN` Colab secret. It loads pipeline modules from the checkout's `src/` folder. Other pipeline notebooks bundle their source code. The per-class review asks for `calibration_pair.zip`; download it from [artifacts/](artifacts/calibration_pair.zip) before uploading it to Colab.
 
-The modules remain useful for CLI execution and testing; they are not unused duplicates. The notebook bundles them so it can run before repository changes are published. Regenerate it with `python scripts/build_notebook.py` after editing source.
+Saved notebook outputs are retained as experiment records. They are not evidence that every cell has been rerun in a fresh runtime.
 
-## Historical Phase 1 cleanup review
+## Local setup
 
-During the Phase 1 cleanup, removed `baselines.py`, `sdm.py`, `train_sdm_adaptor.py`, `evaluate.py`, and `run_evaluation.py` from this Phase 1 deliverable. They implement future Phase 2 functionality and are not dependencies of the foundation workflow. Their previous versions remain in Git history. This removal does not mean reliability evaluation is unnecessary for the overall project.
-
-The old Phase 2 implementation also needs correction before reuse: training references were used to build purported calibration CDFs, nearest-neighbor queries included their own training exemplars, AUROC did not average tied ranks, and empirical calibration accuracy was described as a guarantee. These findings are from code inspection, not a verified reproduction of the SDM paper. The old distance baseline was k-nearest-neighbor distance, not centroid distance or logit energy.
-
-Foundation fixes include checkpoint-directory creation, complete history/RNG persistence, separate validation/calibration data, deterministic extraction with no dropped tail, original sample IDs, separate seed directories, and a top-level corruption Dataset compatible with worker spawning.
-
-## Local usage
-
-Install a compatible PyTorch/torchvision pair for your platform plus `numpy scipy pandas matplotlib`. The notebook uses Colab's provided PyTorch/torchvision installation and records the installed environment.
+Use a compatible PyTorch/torchvision pair for your platform. From the repository root:
 
 ```bash
-python data.py
-python -c 'from prepare_data import download_corruptions; download_corruptions()'
-python train.py --epochs 100 --seed 0
-python extract_features.py --checkpoint runs/seed0/best.pt
-python train.py --epochs 100 --seed 1
-python extract_features.py --checkpoint runs/seed1/best.pt
+python -m pip install -e ".[models,dev]"
 python -m unittest discover -s tests -v
 ```
 
-`runs/seedN/outputs/` contains `{split}_{logits,features,labels,ids}.npy` and `manifest.json`. Logits have 100 columns and features 512. A manifest exists only after all requested splits finish. Interrupted extraction is rerun in full. Retain the checkpoint, split IDs, and manifest with the arrays.
+The editable install makes the modules in `src/` importable by tests and analysis code. Individual pipeline CLIs also work directly, for example:
 
-The [official CIFAR-100-C archive](https://zenodo.org/records/3555552) is about 2.9 GB. The notebook extracts the requested three corruption arrays; allow roughly 10 GB of temporary disk space and several GB of Drive space. Runtime datasets are ephemeral; Drive checkpoints and outputs persist. Reproducibility requires a consistent software/hardware environment; see [PyTorch guidance](https://docs.pytorch.org/docs/stable/notes/randomness.html).
+```bash
+python src/train.py --epochs 100 --seed 0
+python src/extract_features.py --checkpoint runs/seed0/best.pt
+```
 
-## Verification performed
+Training and extraction require the corresponding datasets and model artifacts. Large datasets, checkpoints, and feature arrays remain in Drive or local run folders.
 
-Five synthetic tests pass: balanced/disjoint splits, corruption severity indexing and label layouts, model output shapes, complete deterministic extraction with OOD semantics, and exact CPU checkpoint-resume equivalence to an uninterrupted run. Notebook schema, code-cell syntax, bundled-source parity, and Git whitespace checks also pass. Full dataset downloads, Drive integration, and the two 100-epoch GPU experiments have not been executed locally; run the notebook in Colab for those checks and results.
+## Review the saved exports
 
-## Team updates — October 4, 2026
+The archived experiment inputs are:
 
-See the [team integration review](docs/team_review_2026-10-04.md) for the pulled notebook results, methodological issues, and proposed next tasks. Teammates have since added a new `baselines.py`, `temperature_scaling.py`, and `metrics.py`, and Ethan’s notebook includes SDM class-subset experiments. The historical cleanup section does not describe the current availability of those new baseline modules.
+- [calibration_pair.zip](artifacts/calibration_pair.zip): failed and successful five-class models, calibration probabilities, fitted regions, distance references, and test reports.
+- [sdm_14_12_10class_seed2028_repo_export.zip](artifacts/sdm_14_12_10class_seed2028_repo_export.zip): aligned ten-class SDM/baseline scores, policies, metrics, and figures. Its README describes the internal layout.
 
-## Initial Phase 1 results
+Generate the per-class plots directly from the calibration archive:
 
-[Executed Colab notebook](results/phase1_executed.ipynb) preserves the downloaded run outputs. Its training plot shows both seeds through 100 epochs, and the final cell reports successful artifact checks. Clean test accuracy is **75.34% ± 0.20 percentage points** (mean ± sample standard deviation across two seeds).
+```bash
+python scripts/plot_per_class_calibration.py
+```
 
-| Corruption | Severity 1 accuracy | Severity 5 accuracy |
-| --- | ---: | ---: |
-| Gaussian noise | 43.93% | 10.16% |
-| Motion blur | 65.88% | 41.61% |
-| JPEG compression | 61.08% | 43.72% |
+The output goes to `results/per_class_review/`. Additional saved-result analyses are in `scripts/calibration_pair_visualize.py` and `scripts/reliability_frontier_analysis.py`.
 
-These results show accuracy degradation under shift; they do not yet establish overconfidence, SDM performance, or a selective-accuracy guarantee. The executed notebook retains a Drive-mount error in an earlier cell and lacks some EDA outputs, despite later successful result outputs. It is a saved session snapshot, not a clean top-to-bottom execution record. Checkpoints and arrays remain in the author's Google Drive and are not included or independently verified here. Use the root `phase1_colab.ipynb` for a fresh run.
+## Rebuild pipeline notebooks
+
+Notebook builders read `src/` and write to `notebooks/`. Running a builder replaces its notebook with a fresh copy without executed outputs, so preserve a completed run before rebuilding it.
+
+```bash
+python scripts/build_notebook.py
+python scripts/build_shift_notebook.py
+python scripts/build_convnext_notebook.py
+python scripts/build_convnext_reliability_notebook.py
+python scripts/build_seed1_resume_notebook.py
+python scripts/build_phase3_notebook.py
+```
+
+`python scripts/check_shift_notebook.py` runs the ResNet report cells on temporary synthetic inputs. It does not download data, train a backbone, or publish research results.
+
+## Earlier work
+
+[Phase 1](notebooks/phase1_colab.ipynb) establishes the scratch-trained ResNet-18 foundation with a 40k/5k/5k train/validation/calibration split. [Phase 2](notebooks/phase2_shift_colab.ipynb) evaluates its reliability baselines. [ConvNeXt training](notebooks/convnext_base_cifar100_colab.ipynb) and the [seed-1 resume notebook](notebooks/resume_seed1_export_colab.ipynb) supply the later checkpoints. The completed reliability evaluation uses clean accuracies of 93.36% and 93.65% after seed-1 recovery; older accuracy summaries refer to the earlier run.
+
+Ethan's [v6 notebook](notebooks/archive/SDM_dataexplore_ethan_v6.ipynb) is archived. Historical methodology notes are in the [October integration review](docs/team_review_2026-10-04.md). Earlier executed runs remain under `results/`.

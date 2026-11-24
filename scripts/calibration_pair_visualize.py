@@ -1,21 +1,27 @@
 from pathlib import Path
+import argparse
 import json
+import zipfile
 import numpy as np
 import matplotlib.pyplot as plt
 
-ROOT = Path("results/week12/calibration_pair")
-OUT = ROOT / "figures"
+ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description="Plot the saved calibration model pair.")
+parser.add_argument('--archive', type=Path, default=ROOT / 'artifacts' / 'calibration_pair.zip')
+parser.add_argument('--out', type=Path, default=ROOT / 'results/week12/calibration_pair/figures')
+args = parser.parse_args()
+OUT = args.out
 OUT.mkdir(parents=True, exist_ok=True)
 
 CONFIGS = {
-    "Failed: with class 10": ROOT / "failed_A_with10",
-    "Successful: without class 10": ROOT / "successful_B_without10",
+    "Failed: with class 10": Path("failed_A_with10"),
+    "Successful: replaces class 10 with 55": Path("successful_B_without10"),
 }
 
 def load_rows(path):
     rows = []
-    with open(path) as f:
-        for line in f:
+    with zipfile.ZipFile(args.archive) as archive:
+        for line in archive.read(path.as_posix()).decode().splitlines():
             if line.strip():
                 rows.append(json.loads(line))
     return rows
@@ -96,8 +102,8 @@ plt.close(fig)
 region_data = {}
 
 for label, folder in CONFIGS.items():
-    with open(folder / "model_artifact" / "manifest.json") as f:
-        manifest = json.load(f)
+    with zipfile.ZipFile(args.archive) as archive:
+        manifest = json.loads(archive.read((folder / "model_artifact" / "manifest.json").as_posix()))
 
     regions = manifest.get("regions", [])
     alphas = []

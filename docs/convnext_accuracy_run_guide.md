@@ -12,11 +12,11 @@ This is an architecture experiment prompted by the team's suggestion to try Conv
 
 ## Run
 
-1. Open [convnext_base_cifar100_colab.ipynb](../convnext_base_cifar100_colab.ipynb) in Colab and choose a GPU runtime. The initial pretrained checkpoint is large (roughly 440 MB) and the Base model is more memory-intensive than ResNet-18.
+1. Open [convnext_base_cifar100_colab.ipynb](../notebooks/convnext_base_cifar100_colab.ipynb) in Colab and choose a GPU runtime. The initial pretrained checkpoint is large (roughly 440 MB) and the Base model is more memory-intensive than ResNet-18.
 2. Run from the top. Checkpoints and reports are written to `MyDrive/sdm_cifar100/convnext_base_in22k`. Each seed resumes from its saved epoch checkpoint when its configuration is unchanged.
 3. Review each seed's `outputs/manifest.json`, `test_clean_per_class.csv`, `test_clean_error_pairs.csv`, and `test_clean_confusion.npy`; then review `summary_by_seed.csv` and `summary_mean_std.csv`.
 
-If seed 1 already has `best.pt`, `last.pt`, `history.json`, and `split_indices.npz` but its `outputs/` exports are missing, use [resume_seed1_export_colab.ipynb](../resume_seed1_export_colab.ipynb). It selects only seed 1, resumes with the original configuration, and verifies the manifest and calibration/test exports afterward.
+If seed 1 already has `best.pt`, `last.pt`, `history.json`, and `split_indices.npz` but its `outputs/` exports are missing, use [resume_seed1_export_colab.ipynb](../notebooks/resume_seed1_export_colab.ipynb). It selects only seed 1, resumes with the original configuration, and verifies the manifest and calibration/test exports afterward.
 
 If a GPU runs out of memory, lower `BATCH_SIZE` and choose a fresh output folder for the changed run configuration. Do not delete a partial run until you have decided whether to preserve it.
 
@@ -24,4 +24,4 @@ If a GPU runs out of memory, lower `BATCH_SIZE` and choose a fresh output folder
 
 There is no promised 90% result; only the completed Colab run gives an observed accuracy. Keep all 100 classes in the primary benchmark. Removing hard classes changes the task and must only be a separately labeled diagnostic. Compare the pretrained result with the saved scratch ResNet result, while noting the different architecture, resolution, pretraining, and training recipe.
 
-The completed two-seed run produced 93.36% and 93.57% clean CIFAR-100 test accuracy. The model card identifies ImageNet-22k as the pretraining dataset, but this does not prove CIFAR-100, SVHN, or near-duplicate images were absent from pretraining. Use the separate [ConvNeXt reliability notebook](../convnext_reliability_colab.ipynb) for architecture-aware feature extraction and reliability baselines. It does not establish absence of pretraining overlap or implement SDM.
+The completed two-seed run produced 93.36% and 93.57% clean CIFAR-100 test accuracy. The model card identifies ImageNet-22k as the pretraining dataset, but this does not prove CIFAR-100, SVHN, or near-duplicate images were absent from pretraining. Use the separate [ConvNeXt reliability notebook](../notebooks/convnext_reliability_colab.ipynb) for architecture-aware feature extraction and reliability baselines. It does not establish absence of pretraining overlap or implement SDM.

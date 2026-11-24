@@ -56,7 +56,7 @@ if str(SOURCE) not in sys.path:
 print('Results:', RUN_ROOT)''')
 md('''## Pipeline source
 The next cell writes the reviewed Python modules to the Colab runtime. In the repository, these modules are the source of truth; regenerate this notebook with `python scripts/build_notebook.py` after editing them.''')
-modules = {name: (ROOT / name).read_text() for name in ['data.py','model.py','train.py','extract_features.py','prepare_data.py']}
+modules = {name: (ROOT / 'src' / name).read_text() for name in ['data.py','model.py','train.py','extract_features.py','prepare_data.py']}
 code('MODULES = '+repr(modules)+'''\nfor name, source in MODULES.items():
     (SOURCE / name).write_text(source)
 # Preserve the exact source used for this experiment.
@@ -320,5 +320,5 @@ Use saved training features as the exemplar/reference store, calibration outputs
 Keep `split_indices.npz`, `best.pt`, `history.json`, the source/environment snapshots, EDA figures, and each output manifest alongside arrays. Download presentation figures directly from the Drive `eda` folder. All generated artifacts remain in Drive across runtime resets.''')
 notebook = dict(nbformat=4, nbformat_minor=5, metadata=dict(colab=dict(name='phase1_colab.ipynb', provenance=[]), kernelspec=dict(display_name='Python 3', language='python', name='python3'), language_info=dict(name='python'), accelerator='GPU'), cells=cells)
 for i, cell in enumerate(cells): cell['id'] = f'cell-{i:03d}'
-(ROOT / 'phase1_colab.ipynb').write_text(json.dumps(notebook, indent=1)+'\n')
+(ROOT / 'notebooks' / 'phase1_colab.ipynb').write_text(json.dumps(notebook, indent=1)+'\n')
 print(f'Wrote {len(cells)} cells')

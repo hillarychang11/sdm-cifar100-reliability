@@ -80,7 +80,7 @@ REPORT_ROOT.mkdir(parents=True,exist_ok=True)
 print('Phase 2 outputs:', REPORT_ROOT)''')
 md('''## 2. Bundled reviewed source
 This creates executable scripts in the runtime and archives the exact source used with your report. Keep the original team notebooks unchanged. Rebuild this notebook with `python scripts/build_shift_notebook.py` after editing repository modules.''')
-modules={name:(ROOT/name).read_text() for name in ['data.py','model.py','prepare_data.py','baselines.py','temperature_scaling.py','reliability.py','shift_data.py','prepare_shift_data.py','shift_evaluation.py']}
+modules={name:(ROOT/'src'/name).read_text() for name in ['data.py','model.py','prepare_data.py','baselines.py','temperature_scaling.py','reliability.py','shift_data.py','prepare_shift_data.py','shift_evaluation.py']}
 code('MODULES = '+repr(modules)+'''\nsource_hash = hashlib.sha256(json.dumps(MODULES,sort_keys=True).encode()).hexdigest()
 source_record = REPORT_ROOT / 'notebook_source_sha256.txt'
 if source_record.exists() and source_record.read_text() != source_hash:
@@ -399,5 +399,5 @@ This notebook does not accept private image uploads or route images to human rev
 Only the reusable source/notebook belongs in the repository by default. Share generated aggregate CSVs/figures after reviewing them. Preserve all failures and uncertainty in team reports; a model can still make high-confidence errors.''')
 for i,c in enumerate(cells):c['id']=f'shift-{i:03d}'
 nb=dict(nbformat=4,nbformat_minor=5,metadata=dict(colab=dict(name='phase2_shift_colab.ipynb',provenance=[]),kernelspec=dict(display_name='Python 3',language='python',name='python3'),language_info=dict(name='python'),accelerator='GPU'),cells=cells)
-(ROOT/'phase2_shift_colab.ipynb').write_text(json.dumps(nb,indent=1)+'\n')
+(ROOT / 'notebooks' / 'phase2_shift_colab.ipynb').write_text(json.dumps(nb,indent=1)+'\n')
 print('Wrote',len(cells),'cells')

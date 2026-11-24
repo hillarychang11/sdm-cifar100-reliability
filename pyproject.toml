@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sdm-cifar100-reliability"
+version = "0.1.0"
+description = "CIFAR-100 selective reliability and SDM experiments"
+requires-python = ">=3.9"
+dependencies = ["numpy", "scipy", "pandas", "matplotlib", "tqdm"]
+
+[project.optional-dependencies]
+models = ["torch", "torchvision", "timm"]
+dev = ["nbformat"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = [
+    "baselines", "convnext_finetune", "convnext_reliability", "data",
+    "extract_features", "metrics", "model", "phase3_hierarchy",
+    "prepare_data", "prepare_shift_data", "reliability", "sdm_matched_coverage",
+    "shift_data", "shift_evaluation", "temperature_scaling", "train",
+]

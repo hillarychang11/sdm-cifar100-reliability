@@ -1,6 +1,6 @@
 # This week's runnable deliverable: corruption and OOD baselines
 
-Open [phase2_shift_colab.ipynb](../phase2_shift_colab.ipynb) in Colab. This is a separate notebook from Phase 1 and Ethan's exploratory SDM notebook. It uses the two existing Phase 1 checkpoints and does not train new backbones.
+Open [phase2_shift_colab.ipynb](../notebooks/phase2_shift_colab.ipynb) in Colab. This is a separate notebook from Phase 1 and Ethan's exploratory SDM notebook. It uses the two existing Phase 1 checkpoints and does not train new backbones.
 
 ## What to run
 
@@ -37,16 +37,16 @@ Do not describe 95% as guaranteed: the observed test accuracy may miss the calib
 | File | Purpose |
 | --- | --- |
 | `phase2_shift_colab.ipynb` | Self-contained Colab setup, evaluation, plots, and team report |
-| `shift_evaluation.py` | Checkpoint/input checks, calibration policies, cached inference, CSV exports |
-| `reliability.py` | Threshold, abstention/recall, centroid, risk–coverage and OOD calculations |
-| `shift_data.py` | Standard/extra corruption lists and explicit Fashion-MNIST preprocessing |
-| `prepare_shift_data.py` | Progress-visible, resumable corruption download with checksum |
+| `src/shift_evaluation.py` | Checkpoint/input checks, calibration policies, cached inference, CSV exports |
+| `src/reliability.py` | Threshold, abstention/recall, centroid, risk–coverage and OOD calculations |
+| `src/shift_data.py` | Standard/extra corruption lists and explicit Fashion-MNIST preprocessing |
+| `src/prepare_shift_data.py` | Progress-visible, resumable corruption download with checksum |
 | `scripts/build_shift_notebook.py` | Regenerate notebook after source edits |
 
 CLI example using only existing arrays:
 
 ```bash
-python shift_evaluation.py --run_root /path/to/phase1_full \
+python src/shift_evaluation.py --run_root /path/to/phase1_full \
   --report_root /path/to/phase2_baselines_v2 --seeds 0 1 \
   --corruptions gaussian_noise motion_blur jpeg_compression
 ```
