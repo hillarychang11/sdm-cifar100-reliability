@@ -1,4 +1,4 @@
-# Teammate 2: corruption and OOD results
+# Hillary: corruption and OOD results
 
 Updated November 3, 2026 from the completed two-seed ConvNeXt reliability exports. This supersedes the preliminary seed-0 report. The classifier is ImageNet-22k-pretrained ConvNeXt-Base fine-tuned on CIFAR-100. All four methods preserve the same classifier predictions. This evaluator measures baseline reliability and does not implement SDM.
 
