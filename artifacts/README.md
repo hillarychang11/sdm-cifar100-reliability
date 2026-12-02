@@ -12,16 +12,16 @@ The current research notebook is [SDM_dataexplore_ethan_final.ipynb](../notebook
 
 ## Figures for the presentation
 
-Extract the relevant ZIP to view its figures and tables. The bundles are kept intact here so the same exports are not duplicated across folders.
+Three selected figures are available directly in [results/final_presentation/](../results/final_presentation/) for slide preparation. The original ZIPs contain the remaining figures and supporting tables.
 
 From `section_14_15_final.zip`:
 
-- `class_selection_variability.png`: high-alpha admission across class counts and selected class sets.
+- [class_selection_variability.png](../results/final_presentation/class_selection_variability.png): high-alpha admission across class counts and selected class sets.
 - `scaling_support_vs_accuracy.png`: classification performance and selective admission as the task grows.
 - `weakest_class_support_scaling.png`: remaining calibration support for the least-supported class.
 - `per_class_alpha_heatmap.png` or `per_class_alpha_grouped_bars.png`: admission for individual classes at different alpha requirements.
 
-From `corruption_severity_results.zip`, use `severity_tradeoff_presentation.png` for the corruption summary. From `calibration_stability_results.zip`, use `calibration_stability_10seeds.png` for the controlled class-substitution comparison.
+Use [severity_tradeoff_presentation.png](../results/final_presentation/severity_tradeoff_presentation.png) for the corruption summary and [calibration_stability_10seeds.png](../results/final_presentation/calibration_stability_10seeds.png) for the controlled class-substitution comparison.
 
 ## Reading the results
 
