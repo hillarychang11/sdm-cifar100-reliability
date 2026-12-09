@@ -17,11 +17,7 @@ def add(kind, source):
     cells.append(cell)
 
 
-add("markdown", """# Resume ConvNeXt seed 1 and regenerate its exports
-
-This notebook targets only `seed1` in `MyDrive/sdm_cifar100/convnext_base_in22k/seed1`. It resumes from `last.pt` using the original configuration. If the checkpoint is already at epoch 20, the training loop is skipped and the missing calibration/test exports and manifest are recreated from `best.pt`. It never starts seed 0 and does not overwrite seed-0 artifacts.
-
-After this completes, run `convnext_reliability_colab.ipynb` with both seeds selected. Use a GPU runtime.""")
+add("markdown", """# Resume ConvNeXt seed 1 and regenerate its exports""")
 
 add("code", """import importlib.util, subprocess, sys
 missing = [name for name in ("timm", "scipy", "pandas", "tqdm")
