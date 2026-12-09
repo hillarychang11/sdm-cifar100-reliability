@@ -1,7 +1,5 @@
 # ResNet corruption and OOD evaluation
 
-Open [phase2_shift_colab.ipynb](../notebooks/phase2_shift_colab.ipynb) in Colab. This is a separate notebook from Phase 1 and Ethan's exploratory SDM notebook. It uses the two existing Phase 1 checkpoints and does not train new backbones.
-
 ## What to run
 
 1. Select a Colab GPU, then run the setup/configuration cells and mount the same Google Drive account used for Phase 1.
