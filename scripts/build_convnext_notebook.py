@@ -22,13 +22,7 @@ def code(source):
     add('code', source)
 
 
-md('''# ConvNeXt-Base accuracy experiment — CIFAR-100
-
-This is a separate, controlled fine-tuning experiment prompted by the team’s suggestion to use an ImageNet-22k-pretrained ConvNeXt-Base and a smaller learning rate for the backbone than for the new 100-class head. It uses the existing Phase 1 split policy: 40,000 training images, 5,000 validation images, 5,000 calibration images, and the untouched 10,000-image official test split. It runs seeds 0 and 1 and does not drop low-performing classes.
-
-The chosen checkpoint is `timm/convnext_base.fb_in22k`, whose model card identifies ImageNet-22k pretraining. It is **not** the variant additionally fine-tuned on ImageNet-1k. This records the pretraining dataset but cannot prove that benchmark images or near-duplicates were absent from pretraining. Do not use this pretrained model to make an unqualified OOD-leakage claim. See the [model card](https://huggingface.co/timm/convnext_base.fb_in22k).
-
-This run measures clean CIFAR-100 classification accuracy and classwise errors. It does not promise 90% accuracy, evaluate OOD rejection, or automatically plug into the existing ResNet-specific Phase 2 evaluator.''')
+md('# ConvNeXt-Base CIFAR-100 training')
 
 code('''import importlib.util, subprocess, sys
 if importlib.util.find_spec('timm') is None:
@@ -72,11 +66,7 @@ from convnext_finetune import run, MODEL_ID as DEFAULT_MODEL_ID
 assert MODEL_ID == DEFAULT_MODEL_ID
 print('Bundled training code ready:', list(MODULES))''')
 
-md('''## Train and validate
-
-The entire pretrained backbone is fine-tuned at `1e-5`; the randomly initialized CIFAR-100 classification head uses `1e-3`. AdamW and cosine learning-rate decay are used for 20 epochs by default. The best checkpoint for each seed is selected using validation accuracy only. Checkpoints are written to Drive and can resume at epoch boundaries if the configuration is unchanged. Use a GPU runtime; the Base model is large and processes 224×224 inputs. If memory is exhausted, lower `BATCH_SIZE` and rerun with a fresh output folder because batch size is part of the resume configuration.
-
-Calibration data is excluded from training and validation selection. It is saved for later confidence calibration. The test set is read only after the best validation checkpoint is selected.''')
+md('## Training')
 
 code('''assert torch.cuda.is_available(), 'Select a GPU runtime before training.'
 results = run(root=DATA_ROOT, output_root=OUTPUT_ROOT, seeds=SEEDS,
@@ -86,9 +76,7 @@ results = run(root=DATA_ROOT, output_root=OUTPUT_ROOT, seeds=SEEDS,
 display(results.style.format(precision=4))
 display(pd.read_csv(OUTPUT_ROOT/'summary_mean_std.csv'))''')
 
-md('''## Review accuracy and class errors
-
-Read accuracy across both seeds, the validation-selected epoch, and class-level precision/recall together. For a class, false negatives are true examples classified elsewhere; false positives are other classes predicted as it. Keep all classes in the primary result. A reduced-class run is a different task and should be labeled as a secondary diagnostic.''')
+md('## Class errors')
 
 code('''fig, axes = plt.subplots(1, 2, figsize=(12, 4))
 for seed in SEEDS:
@@ -110,9 +98,6 @@ for seed in SEEDS:
     print(f'Most frequent directed confusions, seed {seed}')
     display(pairs.head(15))''')
 
-md('''## What to report
-
-Report the measured mean and sample standard deviation across two seeds, then compare with the saved Phase 1 ResNet-18 result (75.34% clean test accuracy, mean across its two seeds) only as a baseline reference. The ConvNeXt outputs include calibration logits and labels plus clean test logits, predictions, class diagnostics, and checkpoints. They do not include train features or shifted/OOD predictions; extending the Phase 2 comparison requires architecture-aware feature extraction and evaluation. Do not select model settings based on the test results.''')
 
 notebook = {'cells': cells, 'metadata': {
     'colab': {'name': 'convnext_base_cifar100_colab.ipynb', 'provenance': []},

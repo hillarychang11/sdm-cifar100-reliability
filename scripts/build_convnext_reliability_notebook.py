@@ -14,11 +14,7 @@ def add(kind, source):
     cells.append(cell)
 
 
-add('markdown', """# ConvNeXt CIFAR-100 reliability evaluation
-
-This notebook evaluates the completed ImageNet-22k ConvNeXt-Base checkpoints from the clean-accuracy run. It extracts training/calibration/test embeddings and logits, then compares MSP, negative entropy, temperature-scaled MSP, and training-centroid distance. It also evaluates CIFAR-100-C Gaussian noise, motion blur, and JPEG compression at severities 1–5, plus SVHN as far-OOD.
-
-Temperature is fitted on half of the CIFAR-100 calibration set; the other half selects 90% and 95% empirical accepted-accuracy thresholds. Thresholds remain frozen on clean test, corruptions, and SVHN. These are empirical targets, not guaranteed accuracy. This evaluator does not implement SDM and cannot rule out pretraining-data overlap for ImageNet-22k.""")
+add('markdown', '# ConvNeXt CIFAR-100 reliability evaluation')
 
 add('code', """import importlib.util, subprocess, sys
 missing = [name for name in ('timm', 'scipy', 'pandas', 'tqdm') if importlib.util.find_spec(name) is None]
@@ -26,11 +22,7 @@ if missing:
     subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', *missing])
 print('Evaluation dependencies ready')""")
 
-add('markdown', """## Setup, authenticate, and check saved model files
-
-Mount the Drive that contains the completed ConvNeXt run. The repository is private, so add a GitHub fine-grained token as a Colab Secret named `GH_TOKEN` with **Contents: Read-only** access to this repository, then enable notebook access to that secret. Do not paste the token into a notebook cell. The token is passed to Git through a temporary process environment and is not written to Drive.
-
-Each evaluated seed must have `best.pt`, `split_indices.npz`, `outputs/manifest.json`, and the saved calibration/test logits, labels, and IDs. The notebook evaluates every requested seed with complete artifacts. If seed 1 is incomplete, it warns and evaluates seed 0 only so you can get a clearly labeled preliminary result; it never substitutes the ResNet manifest or starts training. Rerun this setup after seed 1's training notebook has finished exporting its files to include both seeds.""")
+add('markdown', '## Setup')
 
 add('code', """import base64, os, shutil, subprocess, sys
 from pathlib import Path
@@ -95,16 +87,12 @@ print('Run artifacts:', RUN_ROOT)
 print('Corruption data:', DATA_ROOT)
 print('Reports:', REPORT_ROOT)""")
 
-add('markdown', """## Download the requested corruption arrays
-
-The official archive is about 2.9 GB. This extracts only the three requested corruption arrays and their labels. The downloader resumes a partial archive download when the runtime remains available. If Colab resets, its `/content` disk may be cleared and the archive may need to download again.""")
+add('markdown', '## CIFAR-100-C')
 
 add('code', """from prepare_shift_data import prepare
 prepare(DATA_ROOT, CORRUPTIONS)""")
 
-add('markdown', """## Ensure the SVHN test file is available
-
-The evaluator needs the SVHN test split for far-OOD metrics. If the default Stanford download fails, this cell fetches the same file from a Hugging Face dataset mirror and verifies it with torchvision's expected MD5 before evaluation.""")
+add('markdown', '## SVHN')
 
 add('code', """from pathlib import Path
 from shutil import copyfile
@@ -129,11 +117,7 @@ if not check_integrity(str(path), md5):
     raise ValueError("SVHN test file is missing or failed its MD5 check.")
 print("Verified SVHN test file:", path)""")
 
-add('markdown', """## Extract and evaluate
-
-Select a GPU runtime. This uses the completed ConvNeXt checkpoints and does not train. The batch size (32) and mixed-precision inference match the training notebook's saved calibration/test logits. Complete matching feature and shifted-score caches are reused; partial or stale caches are recomputed.
-
-If Colab disconnects, rerun setup, CIFAR-100-C preparation, SVHN verification, and evaluation. The clean test labels are used only for final metrics. SVHN labels are used only to validate loading; digit labels are not treated as CIFAR-100 classes.""")
+add('markdown', '## Evaluation')
 
 add('code', """import torch
 from convnext_reliability import run

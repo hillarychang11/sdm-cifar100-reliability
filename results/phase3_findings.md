@@ -62,9 +62,3 @@ Several prominent errors were shared between ResNet and ConvNeXt, including:
 - willow_tree -> maple_tree
 
 Although ConvNeXt has much higher overall CIFAR-100 accuracy, semantically similar classes such as tree species and human age/gender categories remain persistent confusion clusters.
-
-## Limitations
-
-The detailed ResNet analysis reported here uses seed 0, while the recovered ConvNeXt class-error table is from seed 1. Their confusion counts are therefore descriptive and should not be interpreted as a controlled seed-to-seed statistical comparison.
-
-The complete ConvNeXt confusion matrix could not be recovered from the available artifacts, so only preserved class-level and directed-confusion results are reported.

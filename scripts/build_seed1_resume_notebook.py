@@ -17,7 +17,7 @@ def add(kind, source):
     cells.append(cell)
 
 
-add("markdown", """# Resume ConvNeXt seed 1 and regenerate its exports""")
+add("markdown", '# ConvNeXt seed-1 recovery')
 
 add("code", """import importlib.util, subprocess, sys
 missing = [name for name in ("timm", "scipy", "pandas", "tqdm")
@@ -26,9 +26,6 @@ if missing:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *missing])
 print("Training dependencies ready")""")
 
-add("markdown", """## Mount Drive and verify the existing seed-1 checkpoint
-
-Choose the Berkeley account that contains the checkpoint. This cell verifies the expected Drive path and prints the saved epoch history before any training starts.""")
 
 add("code", """import json
 from pathlib import Path
@@ -65,9 +62,7 @@ if str(SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOURCE_ROOT))
 print("Bundled training code ready:", sorted(MODULES))
 """
-add("markdown", """## Prepare the training code and unchanged resume configuration
-
-The code is bundled in this notebook, so cloning the private GitHub repository is not required. Keep these hyperparameters unchanged; the checkpoint loader rejects a configuration mismatch.""")
+add("markdown", '## Training configuration')
 add("code", bootstrap)
 
 add("code", """from pathlib import Path
@@ -105,9 +100,7 @@ print("Best epoch:", result["checkpoint_epoch"])
 print("Best validation accuracy:", result["best_val_accuracy"])
 print("Clean test accuracy:", result["test_clean_accuracy"])""")
 
-add("markdown", """## Verify that seed-1 exports are complete
-
-This check verifies the checkpoint hash, calibration/test arrays, and original sample IDs. Continue to the reliability notebook only if every check passes.""")
+add("markdown", '## Exported files')
 add("code", """import hashlib, json
 import numpy as np
 

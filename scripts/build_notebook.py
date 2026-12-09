@@ -12,14 +12,7 @@ def add(kind, text):
 def md(text): add('markdown', text)
 def code(text): add('code', text)
 
-md('''# SDM vision reliability — Phase 1
-**Deliverable:** EDA, two trained CIFAR ResNet-18 backbones, and saved features/logits for future reliability experiments.
-
-Upload this notebook to Google Colab and select **Runtime → Change runtime type → GPU**. Run cells in order. The notebook includes the source code; no repository clone or upload is required.
-
-The default runs 100 epochs for each of seeds 0 and 1. This can span multiple sessions; checkpoints resume at completed epoch boundaries. For a wiring check, set `SMOKE_TEST=True` (one full epoch per seed in a separate folder; not a benchmark result). A GPU is required by the training cell. Keep several GB of Drive space available and roughly 10 GB free runtime disk space. No measured training results are included in this notebook.
-
-**Split policy:** fixed stratified 40,000 train / 5,000 validation / 5,000 calibration, plus the official 10,000 test images. Validation selects checkpoints. Calibration is reserved for Phase 2. Test results are for reporting, not hyperparameter selection. Seeds vary training, while split membership stays fixed.''')
+md('# CIFAR-100 ResNet-18 baseline')
 code('''%pip -q install numpy scipy pandas matplotlib
 import os
 os.environ['CUBLAS_WORKSPACE_CONFIG'] = ':4096:8'
@@ -31,8 +24,7 @@ import matplotlib.pyplot as plt
 import torch, torchvision
 print('Python:', platform.python_version(), 'torch:', torch.__version__, 'torchvision:', torchvision.__version__)
 print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'No GPU selected')''')
-md('''## Configuration and persistent storage
-Drive holds checkpoints, EDA figures, split IDs, environment details, and extracted arrays. Datasets live on the faster temporary runtime disk and may need downloading again after a runtime reset. Use a new `EXPERIMENT` name when changing the training configuration. Only load checkpoints you created or trust.''')
+md('## Configuration')
 code('''from google.colab import drive
 drive.mount('/content/drive')
 SMOKE_TEST = False
@@ -54,8 +46,7 @@ if str(SOURCE) not in sys.path:
 (RUN_ROOT / 'environment.txt').write_text(subprocess.check_output([sys.executable, '-m', 'pip', 'freeze'], text=True))
 (RUN_ROOT / 'runtime.json').write_text(json.dumps(dict(python=platform.python_version(), torch=torch.__version__, torchvision=torchvision.__version__, gpu=torch.cuda.get_device_name(0) if torch.cuda.is_available() else None), indent=2))
 print('Results:', RUN_ROOT)''')
-md('''## Pipeline source
-The next cell writes the reviewed Python modules to the Colab runtime. In the repository, these modules are the source of truth; regenerate this notebook with `python scripts/build_notebook.py` after editing them.''')
+md('## Source')
 modules = {name: (ROOT / 'src' / name).read_text() for name in ['data.py','model.py','train.py','extract_features.py','prepare_data.py']}
 code('MODULES = '+repr(modules)+'''\nfor name, source in MODULES.items():
     (SOURCE / name).write_text(source)
@@ -69,8 +60,7 @@ record.write_text(source_hash)
 for name, source in MODULES.items():
     (RUN_ROOT / name).write_text(source)
 print('Pipeline ready:', list(MODULES))''')
-md('''## Download and verify datasets
-CIFAR-100 and SVHN use torchvision downloads. The [official CIFAR-100-C archive](https://zenodo.org/records/3555552) is about 2.9 GB; its published MD5 is checked before extracting only the three requested corruption arrays and labels. Each severity contains 10,000 paired test images. The full suite includes additional corruption files; this Phase 1 run uses the three specified in the project roadmap.''')
+md('## Datasets')
 code('''from data import cifar_datasets, svhn_dataset, CIFAR100C
 from prepare_data import download_corruptions
 splits, indices = cifar_datasets(str(DATA_ROOT), SPLIT_SEED)
@@ -86,8 +76,7 @@ for corruption in CORRUPTIONS:
 summary = pd.DataFrame([dict(split=k, images=len(v), shape=str(tuple(v[0][0].shape))) for k,v in splits.items()] + [dict(split='SVHN test (OOD)', images=len(svhn), shape=str(tuple(svhn[0][0].shape)))])
 summary.to_csv(FIGURES / 'dataset_summary.csv', index=False)
 display(summary)''')
-md('''## EDA: class balance and clean examples
-Inspect counts in every development split and sample images from the training data. CIFAR fine labels have 100 categories; SVHN digit labels are a different label space even though both use integer IDs.''')
+md('## Class balance and examples')
 code('''clean_train = splits['train'].dataset
 classes = clean_train.classes
 counts = pd.DataFrame({name: np.bincount(np.asarray(clean_train.targets)[idx], minlength=100) for name, idx in indices.items()}, index=classes)
@@ -101,8 +90,7 @@ for ax, idx in zip(axes.flat, indices['train'][::len(indices['train'])//16][:16]
     ax.imshow(clean_train.data[idx]); ax.set_title(classes[clean_train.targets[idx]], fontsize=9); ax.axis('off')
 fig.suptitle('CIFAR-100 training examples'); fig.tight_layout()
 fig.savefig(FIGURES / 'clean_examples.png', dpi=160); plt.show()''')
-md('''## EDA: paired corruption severity
-The same test image is shown clean and at severities 1–5 for each corruption. Pixel mean absolute difference describes image change; it is not a measure of semantic difficulty or model uncertainty. These descriptive views do not choose model settings.''')
+md('## Corruption examples')
 code('''example_id = 0
 clean_test = splits['test_clean']
 fig, axes = plt.subplots(len(CORRUPTIONS), 6, figsize=(13, 2.5*len(CORRUPTIONS)), squeeze=False)
@@ -128,8 +116,7 @@ changes = pd.DataFrame(changes)
 changes.to_csv(FIGURES / 'corruption_pixel_change.csv', index=False)
 changes.pivot(index='severity', columns='corruption', values='mean_absolute_pixel_change').plot(marker='o', ylabel='Mean absolute pixel change (0–255)', title='Descriptive pixel change on 1,000 paired images')
 plt.tight_layout(); plt.savefig(FIGURES / 'corruption_pixel_change.png', dpi=160); plt.show()''')
-md('''## EDA: semantic OOD
-SVHN has the same 32×32 RGB input shape but digit labels outside CIFAR-100's classes. Its labels are retained for provenance; a CIFAR classifier's numeric predictions must never be compared to SVHN digit IDs as classification accuracy.''')
+md('## SVHN examples')
 code('''fig, axes = plt.subplots(2,8,figsize=(14,4))
 for i, ax in enumerate(axes.flat):
     ax.imshow(svhn.data[i].transpose(1,2,0)); ax.set_title(f'Digit {svhn.labels[i]}'); ax.axis('off')
@@ -138,12 +125,7 @@ fig.savefig(FIGURES / 'svhn_examples.png', dpi=160); plt.show()
 plt.bar(range(10), np.bincount(svhn.labels, minlength=10))
 plt.xticks(range(10)); plt.xlabel('Digit'); plt.ylabel('Images'); plt.title('SVHN test label counts')
 plt.tight_layout(); plt.savefig(FIGURES / 'svhn_counts.png', dpi=160); plt.show()''')
-md('''## Train both seeds
-ResNet-18 uses a 3×3 stride-one stem, no initial maxpool, and 512-dimensional features. SGD uses momentum 0.9, weight decay 0.0005, initial LR 0.1, and a cosine schedule. Training augmentation is crop/flip; validation and extraction are deterministic.
-
-`best.pt` is selected using validation accuracy only. `last.pt` includes optimizer, scheduler, history, and RNG states for epoch-boundary resume. Rerun this cell after reconnecting and running setup again. Resume expects the same configuration and software/hardware environment; cross-platform bitwise equality is not promised. See [PyTorch reproducibility guidance](https://docs.pytorch.org/docs/stable/notes/randomness.html).
-
-65–75% clean test accuracy is a project target, not a promised result. This notebook does not establish a 95% selective-accuracy guarantee.''')
+md('## Training')
 code('''assert torch.cuda.is_available(), 'Select a GPU runtime before training.'
 # Run scripts in fresh processes so DataLoader workers and resumed RNG state are isolated.
 for seed in SEEDS:
@@ -159,17 +141,13 @@ for seed in SEEDS:
             ax.plot(history.epoch, history[f'{split}_{metric}'], label=f'{split}, seed {seed}')
         ax.set(xlabel='Epoch', ylabel=metric); ax.legend()
 fig.tight_layout(); fig.savefig(FIGURES / 'training_curves.png', dpi=160); plt.show()''')
-md('''## Extract and persist all outputs
-Uses each seed's **best validation checkpoint**. Saves logits `(N,100)`, features `(N,512)`, labels `(N,)`, and original sample IDs `(N,)` for train, validation, calibration, clean test, SVHN test, and all 15 corruption/severity combinations. Arrays are streamed to disk and retain every example in deterministic order. Seed folders prevent one run overwriting another.
-
-A `manifest.json` is written only when all splits finish. If extraction is interrupted, rerun this cell; it regenerates that seed's arrays. The manifest records the checkpoint hash and split sizes. Arrays plus checkpoints need several GB across both seeds.''')
+md('## Feature extraction')
 code('''for seed in SEEDS:
     subprocess.run([sys.executable, '-u', str(SOURCE / 'extract_features.py'),
                     '--checkpoint', str(RUN_ROOT / f'seed{seed}' / 'best.pt'),
                     '--root', str(DATA_ROOT), '--workers', str(WORKERS),
                     '--corruptions', *CORRUPTIONS], check=True)''')
-md('''## Artifact checks and Phase 1 report
-Check shapes, finite values, label provenance, and membership for both seeds. Report clean/corrupted classification accuracy with sample standard deviation across seeds. With two seeds, variability estimates are preliminary. SVHN rejection metrics and selective prediction belong to Phase 2.''')
+md('## Results')
 code('''rows = []
 expected = {'train':40000, 'val':5000, 'cal':5000, 'test_clean':10000, 'test_svhn':26032}
 expected.update({f'test_c_{c}_sev{s}':10000 for c in CORRUPTIONS for s in range(1,6)})
@@ -196,8 +174,7 @@ display(summary.style.format('{:.4f}'))
 print('All expected artifacts verified. Output root:', RUN_ROOT)
 print('SMOKE TEST ONLY — not final benchmark results.' if SMOKE_TEST else 'Phase 1 complete for configured seeds.')''')
 
-md('''## Accuracy under increasing corruption severity
-The plot below summarizes classification accuracy across corruption severity levels 1–5. Each point is the mean across the configured training seeds, and error bars show the sample standard deviation across seeds. The clean-test mean accuracy is shown as a horizontal reference.''')
+md('## Accuracy by severity')
 
 code('''corruption_rows = report[report['split'].str.startswith('test_c_')].copy()
 
@@ -272,8 +249,7 @@ display(
     })
 )
 ''')
-md('''## Corruption accuracy summary
-The table below reports mean classification accuracy and sample standard deviation across the configured training seeds for each corruption type and severity. Values are shown as percentages for easier comparison.''')
+md('## Corruption accuracy')
 
 code('''corruption_table = corruption_summary.copy()
 
@@ -314,10 +290,6 @@ display(
     })
 )
 ''')
-md('''## Handoff to Phase 2
-Use saved training features as the exemplar/reference store, calibration outputs for temperature/SDM fitting, and test outputs only for final comparison. Choose acceptance rules without looking at test outcomes. Future work includes faithful SDM implementation, risk–coverage/AURC, OOD AUROC/FPR95, and statistical uncertainty. Empirically observing 95% accuracy does not itself guarantee 95% accuracy under arbitrary shift.
-
-Keep `split_indices.npz`, `best.pt`, `history.json`, the source/environment snapshots, EDA figures, and each output manifest alongside arrays. Download presentation figures directly from the Drive `eda` folder. All generated artifacts remain in Drive across runtime resets.''')
 notebook = dict(nbformat=4, nbformat_minor=5, metadata=dict(colab=dict(name='phase1_colab.ipynb', provenance=[]), kernelspec=dict(display_name='Python 3', language='python', name='python3'), language_info=dict(name='python'), accelerator='GPU'), cells=cells)
 for i, cell in enumerate(cells): cell['id'] = f'cell-{i:03d}'
 (ROOT / 'notebooks' / 'phase1_colab.ipynb').write_text(json.dumps(notebook, indent=1)+'\n')
