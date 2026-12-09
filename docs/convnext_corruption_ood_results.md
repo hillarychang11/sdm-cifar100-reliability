@@ -1,4 +1,4 @@
-# Hillary: corruption and OOD results
+# ConvNeXt corruption and OOD results
 
 Updated November 3, 2026 from the completed two-seed ConvNeXt reliability exports. This supersedes the preliminary seed-0 report. The classifier is ImageNet-22k-pretrained ConvNeXt-Base fine-tuned on CIFAR-100. All four methods preserve the same classifier predictions. This evaluator measures baseline reliability and does not implement SDM.
 
@@ -94,8 +94,8 @@ The following table fixes coverage at 90% using each test set’s ranked scores.
 
 MSP has the lowest clean AURC in both seeds. Negative entropy has the lowest average AURC across the 15 corruption conditions in each seed, although the differences among probability-based scores are small. Centroid distance has higher AURC than all three probability-based scores on clean data and each severity-5 corruption in both seeds. Its SVHN advantage does not make it the best selective-classification method across these conditions.
 
-## Limits and next work
+## Limitations
 
-These are two-seed baseline results across three corruption types and one far-OOD dataset. Pretraining overlap cannot be ruled out. Final metrics were checked against the supplied exports, but checkpoints, images, and raw per-example scores were not independently rerun. Per-class fairness/recall findings require per_class.csv, which was not supplied. Calibration ECE and reliability diagrams require the corresponding calibration metrics or raw probabilities.
+These results cover two seeds, three corruption types, and SVHN as one OOD dataset. The benchmark cannot rule out overlap with backbone pretraining data. Reported metrics use the saved evaluation exports; the checkpoints and raw per-image scores have not been independently rerun for this summary.
 
-The next shared experiment is a controlled comparison with SDM using checkpoint-matched representations, the same sample IDs and calibration/test splits, and an explicit admission rule. If the SDM adaptor changes predictions, report its classifier accuracy separately. Compare matched coverage as well as frozen-policy accuracy, coverage, and OOD rejection. Keep class-subset experiments labeled separately from the full 100-class benchmark. Broader corruption/OOD evaluation can follow after this common comparison.
+The separate ten-class SDM comparison uses a different checkpoint and label space. See Section 14.12 of the [final SDM notebook](../notebooks/SDM_dataexplore_ethan_final.ipynb). Its numerical results should not be pooled with this full-100-class study.

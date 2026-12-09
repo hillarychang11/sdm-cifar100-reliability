@@ -1,4 +1,4 @@
-# This week's runnable deliverable: corruption and OOD baselines
+# ResNet corruption and OOD evaluation
 
 Open [phase2_shift_colab.ipynb](../notebooks/phase2_shift_colab.ipynb) in Colab. This is a separate notebook from Phase 1 and Ethan's exploratory SDM notebook. It uses the two existing Phase 1 checkpoints and does not train new backbones.
 
@@ -30,7 +30,7 @@ The [corruption source](https://github.com/hendrycks/robustness) and [official a
 
 SVHN remains the original digit OOD benchmark. [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist) adds clothing images with 10,000 test samples. Images are resized from 28×28 grayscale to 32×32 replicated RGB and normalized with the same CIFAR constants. The official GitHub HTTPS mirror is used with torchvision's resource checksums. Neither dataset's labels are compared with CIFAR predictions. This second dataset adds a different but relatively easy OOD domain; grayscale/resizing differences may aid rejection and should not be interpreted as broad real-world OOD robustness.
 
-Do not describe 95% as guaranteed: the observed test accuracy may miss the calibration target. Do not hide low recall by quoting only accepted accuracy. The notebook does not claim demographic fairness, implement an appeals workflow, route images to reviewers, or handle private user uploads. The final notebook section explains sharing/privacy limitations. SDM is not yet integrated into this evaluator; preserve Ethan's exploratory results and use these baseline outputs to agree on the same models, splits, and acceptance conventions before comparison.
+The 95% target is empirical and may not hold on test data. Report accepted accuracy together with coverage and recall. This evaluator compares ResNet confidence and distance baselines; it does not implement SDM.
 
 ## Files
 
@@ -57,6 +57,6 @@ For expanded inference, prepare the archive with `prepare_shift_data.prepare` fi
 
 Synthetic tests cover tied-score thresholds and ROC, rejection-aware recall, undefined accuracy at zero coverage, class centroids, disjoint calibration fitting subsets, cache reuse/provenance rejection, complete partial-batch inference, and existing-to-expanded evaluation without retraining. Downloader tests simulate both range-resume and servers ignoring range requests. Existing team tests are also run.
 
-The notebook's report cells were executed end to end on synthetic two-seed files, including all 15 original corruption/severity combinations, CSV joins, confusion plots, five exported figures, and the text summary. Schema, code-cell syntax, and bundled-source parity are checked. Synthetic outputs are temporary and are not published as research results. Google Drive integration, the full network downloads, and real GPU expanded inference require the user's Colab run.
+The report pipeline has been checked on synthetic two-seed inputs. Full dataset downloads and GPU inference require a Colab run with the relevant data and checkpoints.
 
 Run `python -m unittest discover -s tests -v` for the test suite. With `nbformat` also installed, run `python scripts/check_shift_notebook.py` to reproduce the synthetic notebook-report check.

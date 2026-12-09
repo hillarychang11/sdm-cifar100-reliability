@@ -68,9 +68,9 @@ A separate full-100-class ConvNeXt baseline study evaluates two checkpoints with
 | Corruption severity and native SDM accuracy | [Final SDM notebook, Sections 14.14b–f](notebooks/SDM_dataexplore_ethan_final.ipynb) | [Corruption results](artifacts/corruption_severity_results.zip) |
 | Unified ten-class SDM and baseline comparison | [Final SDM notebook, Section 14.12](notebooks/SDM_dataexplore_ethan_final.ipynb) | [Ten-class export](artifacts/sdm_14_12_10class_seed2028_repo_export.zip) |
 | Per-class admission | [Per-class findings](docs/per_class_calibration_findings.md), [review notebook](notebooks/per_class_calibration_review_colab.ipynb) | [Figures and summary](results/per_class_review/) |
-| Independent full-100-class baseline comparison | [Baseline notebook](notebooks/convnext_reliability_colab.ipynb), [results summary](docs/teammate2_shift_ood_results.md) | [Two-seed CSV exports](results/convnext_reliability_two_seed/) |
+| Independent full-100-class baseline comparison | [Baseline notebook](notebooks/convnext_reliability_colab.ipynb), [results summary](docs/convnext_corruption_ood_results.md) | [Two-seed CSV exports](results/convnext_reliability_two_seed/) |
 
-The final SDM notebook's Section 15 summarizes the project. See the [artifact guide](artifacts/README.md) for a more detailed inventory of the ZIP bundles.
+The final SDM notebook's Section 15 summarizes the project.
 
 ## Interpreting the metrics
 
