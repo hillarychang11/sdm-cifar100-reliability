@@ -4,19 +4,19 @@ Updated November 3, 2026 from the completed two-seed ConvNeXt reliability export
 
 ## Protocol and sources
 
-Seeds 0 and 1 use the shared 40,000 training / 5,000 validation / 5,000 calibration split and 10,000 official test images. Temperature fitting and threshold selection use disjoint classwise halves of calibration (2,500 examples each). Training features define centroids. Empirical accepted-accuracy targets are 90% and 95%, with at least 100 accepted calibration examples. Each fitted threshold stays fixed across clean, corruption, and SVHN evaluation.
+Seeds 0 and 1 use the shared 40,000 training/5,000 validation/5,000 calibration split and 10,000 official test images. Temperature fitting and threshold selection use disjoint classwise halves of calibration (2,500 examples each). Training features define centroids. Empirical accepted-accuracy targets are 90% and 95%, with at least 100 accepted calibration examples. Each fitted threshold stays fixed across clean, corruption, and SVHN evaluation.
 
-Scope: Gaussian noise, motion blur, and JPEG compression at severities 1–5, plus 26,032 SVHN test images. SVHN labels are not CIFAR classification targets. AUROC treats ID as positive. FPR95 is OOD acceptance at a descriptive ROC operating point with at least 95% clean ID acceptance; this differs from rejection at a calibration-fitted accuracy target.
+Scope: Gaussian noise, motion blur, and JPEG compression at severities 1-5, plus 26,032 SVHN test images. SVHN labels are not CIFAR classification targets. AUROC treats ID as positive. FPR95 is OOD acceptance at a descriptive ROC operating point with at least 95% clean ID acceptance; this differs from rejection at a calibration-fitted accuracy target.
 
 All summaries use arithmetic mean ± sample standard deviation across the two seeds. Percentage tables express the mean in percent and SD in percentage points. These SDs describe variation between two fitted models, not a confidence interval or independent repetition across test datasets.
 
-Source exports: [manifest](../results/convnext_reliability_two_seed/manifest.json), [classification metrics](../results/convnext_reliability_two_seed/metrics.csv), [corruption accuracy](../results/convnext_reliability_two_seed/corruption_accuracy.csv), [OOD metrics](../results/convnext_reliability_two_seed/ood_metrics.csv), and [matched coverage](../results/convnext_reliability_two_seed/matched_coverage.csv). Checkpoint hashes and fitted policies are retained in the manifest.
+Source: [manifest](../results/convnext_reliability_two_seed/manifest.json), [classification metrics](../results/convnext_reliability_two_seed/metrics.csv), [corruption accuracy](../results/convnext_reliability_two_seed/corruption_accuracy.csv), [OOD metrics](../results/convnext_reliability_two_seed/ood_metrics.csv), and [matched coverage](../results/convnext_reliability_two_seed/matched_coverage.csv). Checkpoint hashes and fitted policies are retained in the manifest.
 
 ## Clean classification and calibration transfer
 
-Clean accuracy is 93.36% for seed 0 and 93.65% for seed 1: **93.505% mean, with 0.205 percentage-point sample SD**. The recovered seed-1 checkpoint is the 93.65% run, superseding older 93.57% summaries for this evaluation.
+Clean accuracy is 93.36% for seed 0 and 93.65% for seed 1: 93.505% mean, with 0.205 percentage-point sample SD. The recovered seed-1 checkpoint is the 93.65% run, superseding older 93.57% summaries for this evaluation.
 
-| Method | Accepted accuracy (%) | Coverage (%) | Accepted correct / all inputs (%) |
+| Method | Accepted accuracy (%) | Coverage (%) | Accepted correct/all inputs (%) |
 |---|---:|---:|---:|
 | MSP | 94.95 ± 0.36 | 97.27 ± 0.58 | 92.36 ± 0.20 |
 | Negative entropy | 94.87 ± 0.41 | 97.31 ± 0.76 | 92.32 ± 0.33 |
@@ -46,7 +46,7 @@ Gaussian noise causes the largest degradation among these tested conditions. Mot
 
 Centroid distance has the highest AUROC and lowest FPR95 in each seed. Its frozen-policy SVHN rejection is 82.00% in seed 0 and 90.28% in seed 1. Temperature-scaled MSP ranks second by AUROC/FPR95 in each seed. This ordering is consistent across the two runs, but does not establish robustness to OOD datasets beyond SVHN.
 
-The 90% accuracy-target policies reject only 10.89–16.32% of SVHN on average across methods. They accept all threshold-calibration examples, whose accuracy already exceeds 90%. A permissive accuracy target therefore provides weak OOD rejection in this experiment.
+The 90% accuracy-target policies reject only 10.89-16.32% of SVHN on average across methods. They accept all threshold-calibration examples, whose accuracy already exceeds 90%. A permissive accuracy target therefore provides weak OOD rejection in this experiment.
 
 ## Frozen thresholds under severe corruption
 
@@ -93,9 +93,3 @@ The following table fixes coverage at 90% using each test set’s ranked scores.
 | jpeg compression severity 5 | Centroid distance | 71.52 ± 0.13 | 0.1327 ± 0.0020 |
 
 MSP has the lowest clean AURC in both seeds. Negative entropy has the lowest average AURC across the 15 corruption conditions in each seed, although the differences among probability-based scores are small. Centroid distance has higher AURC than all three probability-based scores on clean data and each severity-5 corruption in both seeds. Its SVHN advantage does not make it the best selective-classification method across these conditions.
-
-## Limitations
-
-These results cover two seeds, three corruption types, and SVHN as one OOD dataset. The benchmark cannot rule out overlap with backbone pretraining data. Reported metrics use the saved evaluation exports; the checkpoints and raw per-image scores have not been independently rerun for this summary.
-
-The separate ten-class SDM comparison uses a different checkpoint and label space. See Section 14.12 of the [final SDM notebook](../notebooks/SDM_dataexplore_ethan_final.ipynb). Its numerical results should not be pooled with this full-100-class study.

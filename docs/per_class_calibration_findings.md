@@ -13,14 +13,14 @@ Each configuration uses one saved model and 500 test images, with 100 images per
 
 At alpha >= 0.95, configuration B admits:
 
-| True class | Accepted / test images | Acceptance rate |
+| True class | Accepted/test images | Acceptance rate |
 |---|---:|---:|
-| Bridge (12) | 39 / 100 | 39% |
-| Can (16) | 21 / 100 | 21% |
-| Castle (17) | 40 / 100 | 40% |
-| Elephant (31) | 81 / 100 | 81% |
-| Otter (55) | 43 / 100 | 43% |
-| Overall | 224 / 500 | 44.8% |
+| Bridge (12) | 39/100 | 39% |
+| Can (16) | 21/100 | 21% |
+| Castle (17) | 40/100 | 40% |
+| Elephant (31) | 81/100 | 81% |
+| Otter (55) | 43/100 | 43% |
+| Overall | 224/500 | 44.8% |
 
 Configuration B accepts 224 of 500 test images, and all 224 predictions are correct. This gives 44.8% coverage and 100% observed accepted accuracy on this test set.
 

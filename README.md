@@ -64,8 +64,8 @@ A separate full-100-class ConvNeXt baseline study evaluates two checkpoints with
 | Analysis | Notebook or documentation | Saved results |
 |---|---|---|
 | Randomized class configurations and weakest-class support | [Final SDM notebook, Section 14.15](notebooks/SDM_dataexplore_ethan_final.ipynb) | [Class-selection results](artifacts/section_14_15_final.zip) |
-| Five-class substitution and calibration stability | [Final SDM notebook, Sections 14.13–14.14a](notebooks/SDM_dataexplore_ethan_final.ipynb) | [Stability results](artifacts/calibration_stability_results.zip), [representative calibration models](artifacts/calibration_pair.zip) |
-| Corruption severity and native SDM accuracy | [Final SDM notebook, Sections 14.14b–f](notebooks/SDM_dataexplore_ethan_final.ipynb) | [Corruption results](artifacts/corruption_severity_results.zip) |
+| Five-class substitution and calibration stability | [Final SDM notebook, Sections 14.13-14.14a](notebooks/SDM_dataexplore_ethan_final.ipynb) | [Stability results](artifacts/calibration_stability_results.zip), [representative calibration models](artifacts/calibration_pair.zip) |
+| Corruption severity and native SDM accuracy | [Final SDM notebook, Sections 14.14b-f](notebooks/SDM_dataexplore_ethan_final.ipynb) | [Corruption results](artifacts/corruption_severity_results.zip) |
 | Unified ten-class SDM and baseline comparison | [Final SDM notebook, Section 14.12](notebooks/SDM_dataexplore_ethan_final.ipynb) | [Ten-class export](artifacts/sdm_14_12_10class_seed2028_repo_export.zip) |
 | Per-class admission | [Per-class findings](docs/per_class_calibration_findings.md), [review notebook](notebooks/per_class_calibration_review_colab.ipynb) | [Figures and summary](results/per_class_review/) |
 | Independent full-100-class baseline comparison | [Baseline notebook](notebooks/convnext_reliability_colab.ipynb), [results summary](docs/convnext_corruption_ood_results.md) | [Two-seed CSV exports](results/convnext_reliability_two_seed/) |
@@ -125,8 +125,8 @@ python scripts/plot_per_class_calibration.py --archive artifacts/calibration_pai
 
 The notebooks are designed primarily for Google Colab. Training and feature extraction require a suitable GPU and access to the relevant datasets and saved model artifacts. Review the notebook configuration cells and adjust Google Drive paths to your own environment.
 
-- [ConvNeXt training guide](docs/convnext_accuracy_run_guide.md)
-- [ConvNeXt baseline evaluation guide](docs/convnext_reliability_run_guide.md)
+- [ConvNeXt training notebook](notebooks/convnext_base_cifar100_colab.ipynb)
+- [ConvNeXt baseline evaluation notebook](notebooks/convnext_reliability_colab.ipynb)
 
 The saved ConvNeXt baseline notebook was originally configured to clone a private repository using a `GH_TOKEN` Colab secret. For a public checkout, the authentication setup can be replaced with a normal Git clone or a local checkout. Never place an access token directly in a notebook.
 
