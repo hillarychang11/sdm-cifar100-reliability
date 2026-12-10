@@ -4,7 +4,7 @@ Ethan Chen, Hillary Chang, Peter Le
 UC Berkeley, Master of Information and Data Science  
 DATASCI W210 Capstone, Fall 2026
 
-[Project website](https://hillarychang11.github.io/sdm-reliability-site/)
+[Project Website](https://hillarychang11.github.io/sdm-reliability-site/) | [Final Report](docs/Selective Reliability in Image Classification: Evaluating SDM Against Confidence and Distance Baselines.pdf)
 
 This project evaluates Similarity-Distance-Magnitude (SDM) for selective image classification on clean, corrupted, and out-of-distribution (OOD) inputs. We study when SDM can establish calibrated reliability regions, how class composition affects calibration, and how SDM compares with conventional confidence- and distance-based reliability scores.
 
